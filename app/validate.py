@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from difflib import get_close_matches
 
-from app.zips import STATE_ZIPS, zip_is_in_state
+from app.states import STATE_ZIPS, zip_is_in_state
 
 # How serious a problem is, worst first.
 SET_ASIDE = "set aside"      # can't tell which home this is

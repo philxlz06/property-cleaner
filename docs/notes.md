@@ -44,4 +44,5 @@ Build started: Tue Dec 22 10:02:27 EST 2026
   missing from the rules, so they now have loose limits. A bad estimate gives a warning, never blocks a home.
 - Changed our minds: ZIPs were only checked for the 5 states in the sample. I asked about unseen data, so now
   every state is covered. Checking published tables also showed the AI had missed a Texas prefix (733).
-- Limitation: a full state name like "Texas" goes to review instead of being changed to TX.
+- Changed our minds: a full state name like Texas was going to review. I said to fix it to TX first, since it
+  only has one meaning. It also keeps Texas and TX rows of the same home matching.

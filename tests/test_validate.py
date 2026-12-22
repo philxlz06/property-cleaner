@@ -3,10 +3,10 @@ from datetime import date
 
 import pytest
 
+from app.states import STATE_NAMES, STATE_ZIPS
 from app.validate import (
     INCOMPLETE, MUST_DECIDE, SET_ASIDE, check_home, check_row, suggest_city,
 )
-from app.zips import STATE_ZIPS
 
 TODAY = date(2026, 12, 22)
 GOOD = {
@@ -85,6 +85,7 @@ def test_unknown_state_needs_a_decision():
 
 def test_every_state_is_covered():
     assert len(STATE_ZIPS) == 52  # 50 states, DC and Puerto Rico
+    assert set(STATE_NAMES.values()) == set(STATE_ZIPS)
 
 
 @pytest.mark.parametrize("address", ["", "Magnolia Ct"])

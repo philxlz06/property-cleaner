@@ -7,6 +7,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
+from app.states import STATE_NAMES
+
 STREET_WORDS = {
     "street": "St", "avenue": "Ave", "av": "Ave", "lane": "Ln", "drive": "Dr",
     "boulevard": "Blvd", "court": "Ct", "road": "Rd", "place": "Pl",
@@ -77,6 +79,12 @@ def clean_address(text) -> tuple[str, str]:
 def clean_city(text) -> str:
     words = squish(text).replace(".", "").lower().split()
     return " ".join(CITY_WORDS.get(w, w.capitalize()) for w in words)
+
+
+def clean_state(text) -> str:
+    """'Texas' or 'tx' -> 'TX'. Anything else is left for validate.py to question."""
+    text = squish(text).replace(".", "")
+    return STATE_NAMES.get(text.lower(), text.upper())
 
 
 def clean_zip(text) -> str:
@@ -167,7 +175,7 @@ def clean_row(raw: dict, date_order: dict[tuple[str, str], str]) -> tuple[dict, 
     address, row["unit"] = clean_address(raw.get("address"))
     save("address", address, "Standardized address")
     save("city", clean_city(raw.get("city")), "Standardized city name")
-    save("state", squish(raw.get("state")).upper(), "Standardized state")
+    save("state", clean_state(raw.get("state")), "Standardized state")
     save("zip", clean_zip(raw.get("zip")), "Shortened ZIP to 5 digits")
     save("property_type", squish(raw.get("property_type")).title(), "Standardized type")
     save("status", squish(raw.get("status")).title(), "Standardized status")

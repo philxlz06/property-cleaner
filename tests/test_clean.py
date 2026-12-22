@@ -4,7 +4,7 @@ import pytest
 
 from app.clean import (
     clean_address, clean_city, clean_date, clean_number, clean_row,
-    clean_source, clean_zip, learn_date_order,
+    clean_source, clean_state, clean_zip, learn_date_order,
 )
 
 
@@ -59,6 +59,13 @@ def test_zip(messy, expected):
 ])
 def test_number(messy, expected):
     assert clean_number(messy) == expected
+
+
+@pytest.mark.parametrize("messy, expected", [
+    ("Texas", "TX"), ("tx", "TX"), ("T.X.", "TX"), ("new  jersey", "NJ"), ("XX", "XX"), ("", ""),
+])
+def test_state(messy, expected):
+    assert clean_state(messy) == expected
 
 
 def test_source_names():
