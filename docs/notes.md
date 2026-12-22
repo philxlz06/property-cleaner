@@ -58,3 +58,6 @@ Build started: Tue Dec 22 10:02:27 EST 2026
 - Changed our minds: AI said county was wrong on price every time. That was only 3 cases. I asked how the clean
   file was made, and the price changes turned out to be spread across county, partner feed and manual entry.
 - Limitation: a wrong but believable value on a home with only one source can't be caught.
+- Decision (my idea): two downloads, right after accepting a file. One has only trusted homes. The other has every
+  home, with undecided values left blank and marked, so speed never puts a wrong price in the file.
+- Decision: a line with the wrong number of values is reported, not guessed. One extra comma shifts every value.
