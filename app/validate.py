@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from difflib import get_close_matches
 
+from app.zips import STATE_ZIPS, zip_is_in_state
+
 # How serious a problem is, worst first.
 SET_ASIDE = "set aside"      # can't tell which home this is
 MUST_DECIDE = "must decide"  # held back from export until a person decides
@@ -45,15 +47,6 @@ CHECKED_FIELDS = {
     "rent_estimate_monthly": ("Rent estimate", INCOMPLETE, INCOMPLETE),
 }
 
-# First three ZIP digits by state. States not listed here are not checked.
-STATE_ZIPS = {
-    "TX": [(750, 799), (885, 885)],
-    "GA": [(300, 319), (398, 399)],
-    "MO": [(630, 658)],
-    "TN": [(370, 385)],
-    "IN": [(460, 479)],
-}
-
 
 @dataclass
 class Problem:
@@ -85,9 +78,12 @@ def why_impossible(field: str, row: dict, today: date) -> str | None:
     if field == "zip":
         if not re.fullmatch(r"\d{5}", value):
             return f"ZIP code {value} doesn't have 5 digits"
-        ranges = STATE_ZIPS.get(row.get("state"))
-        if ranges and not any(low <= int(value[:3]) <= high for low, high in ranges):
-            return f"ZIP code {value} is not in {row['state']}"
+        state = row.get("state")
+        if state in STATE_ZIPS and not zip_is_in_state(value, state):
+            return f"ZIP code {value} is not in {state}"
+
+    if field == "state" and value not in STATE_ZIPS:
+        return f"{value} is not a US state code"
 
     if field == "listed_date" and value > today:
         return f"Listed date {value} is in the future"

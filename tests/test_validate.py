@@ -6,6 +6,7 @@ import pytest
 from app.validate import (
     INCOMPLETE, MUST_DECIDE, SET_ASIDE, check_home, check_row, suggest_city,
 )
+from app.zips import STATE_ZIPS
 
 TODAY = date(2026, 12, 22)
 GOOD = {
@@ -71,8 +72,19 @@ def test_bad_zip(zip_code):
     assert problems_for(zip=zip_code)[1] == [("zip", "impossible", INCOMPLETE)]
 
 
-def test_zip_is_not_checked_for_states_we_do_not_know():
-    assert problems_for(state="OH", zip="99999")[1] == []
+@pytest.mark.parametrize("state, zip_code", [
+    ("NJ", "07621"), ("MA", "02108"), ("TX", "73301"), ("CA", "90210"),
+])
+def test_zip_matches_its_state(state, zip_code):
+    assert problems_for(state=state, zip=zip_code)[1] == []
+
+
+def test_unknown_state_needs_a_decision():
+    assert problems_for(state="XX")[1] == [("state", "impossible", MUST_DECIDE)]
+
+
+def test_every_state_is_covered():
+    assert len(STATE_ZIPS) == 52  # 50 states, DC and Puerto Rico
 
 
 @pytest.mark.parametrize("address", ["", "Magnolia Ct"])

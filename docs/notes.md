@@ -38,8 +38,10 @@ Build started: Tue Dec 22 10:02:27 EST 2026
 
 ## What broke
 - Nothing yet.
-- Limitation: ZIP is checked against state only for TX, GA, MO, TN and IN.
 - Limitation: "100 West End Ave" becomes "100 W End Ave". Copies still match.
 - Decision: price per sqft must be $20 to $1,500. Catches a missing zero, like $14,400 for a 2,470 sqft home.
 - Changed our minds: rent, ARV, repair and year built were cleaned but never checked. I noticed they were
   missing from the rules, so they now have loose limits. A bad estimate gives a warning, never blocks a home.
+- Changed our minds: ZIPs were only checked for the 5 states in the sample. I asked about unseen data, so now
+  every state is covered. Checking published tables also showed the AI had missed a Texas prefix (733).
+- Limitation: a full state name like "Texas" goes to review instead of being changed to TX.
