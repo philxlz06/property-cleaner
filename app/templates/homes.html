@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% from "macros.html" import pager, title %}
+{% from "macros.html" import level_label, pager, title %}
 {% block title %}Homes{% endblock %}
 {% block content %}
 <h1>Homes</h1>
-<form action="/homes" method="get">
+<form action="/homes" method="get" class="filters">
   <label>Address <input type="search" name="address" value="{{ address }}"></label>
   <label>Show
     <select name="level">
@@ -14,11 +14,13 @@
   <button type="submit">Search</button>
 </form>
 <p>{{ "{:,}".format(total) }} {{ "home" if total == 1 else "homes" }}</p>
+<div class="list homes-list">
 {% for home, left_out in homes %}
 <article>
   <a href="/homes/{{ home.id }}"><strong>{{ title(home) }}</strong></a><br>
-  {{ levels["left out" if left_out else home.level] }}
+  {{ level_label("left out" if left_out else home.level) }}
 </article>
 {% endfor %}
+</div>
 {{ pager(page, pages, "&address=" ~ address|urlencode ~ "&level=" ~ level|urlencode) }}
 {% endblock %}

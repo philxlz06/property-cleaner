@@ -1,12 +1,14 @@
 {% if downloads.all %}
 <h2>Download your homes</h2>
 <p>These files cover all the imports you've accepted, not just one.</p>
+<div class="downloads">
 <p>
   <a href="/download/ready" role="button">Download ready homes ({{ "{:,}".format(downloads.ready) }})</a><br>
   <small>Homes you can use now. Some have a warning, such as a missing detail.</small>
 </p>
 <p>
-  <a href="/download/all" role="button" class="secondary">Download all homes ({{ "{:,}".format(downloads.all) }})</a><br>
+  <a href="/download/all" role="button" class="plain-button">Download all homes ({{ "{:,}".format(downloads.all) }})</a><br>
   <small>Also has homes that need a decision. Prices and sizes we aren't sure of are left blank, with the reason.</small>
 </p>
+</div>
 {% endif %}

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "macros.html" import title %}
+{% from "macros.html" import level_label, title %}
 {% set home = card.home %}
 {% block title %}{{ home.address }}{% endblock %}
 {% block content %}
 <h1>{{ title(home) }}</h1>
-<p>{{ "H%04d"|format(home.id) }} · <strong>{{ levels["left out" if card.left_out else home.level] }}</strong> ·
+<p>{{ "H%04d"|format(home.id) }} · {{ level_label("left out" if card.left_out else home.level) }} ·
   <a href="/imports/{{ home.import_id }}">See the import it came from</a></p>
 
 {% if card.open_items or card.closed_items %}
@@ -18,7 +18,7 @@
   <p>{{ item.message }}<br>
     <strong>{% if item.status == "rejected" %}You left this home out{% else %}Decided: {{ item.decided_value or "blank" }}{% endif %}</strong>
     on {{ item.decided_at|show_time }}</p>
-  <form action="/review/{{ item.id }}/reopen" method="post"><button type="submit" class="secondary outline">Reopen this question</button></form>
+  <form action="/review/{{ item.id }}/reopen" method="post"><button type="submit" class="plain-button">Reopen this question</button></form>
 </article>
 {% endfor %}
 {% endif %}
@@ -77,7 +77,7 @@
 
 <h2>History</h2>
 <div class="scroll">
-  <table>
+  <table class="history">
     <thead><tr><th>What</th><th>From</th><th>To</th><th>Why</th><th>Who</th><th>When</th></tr></thead>
     <tbody>
       {% for line in history %}

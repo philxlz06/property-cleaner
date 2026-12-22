@@ -1,20 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Property Data Cleaner{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
   <style>
-    main { overflow-wrap: anywhere; }
-    .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-    .numbers article { margin: 0; text-align: center; }
-    .numbers strong { display: block; font-size: 2.5rem; line-height: 1.2; }
-    .scroll { overflow-x: auto; overflow-wrap: normal; margin-bottom: 1rem; }
-    .menu { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.25rem 1.25rem; padding: 1rem 0; }
-    .question { border-top: 1px solid var(--pico-muted-border-color); padding-top: 1rem; }
-    .question button { margin-bottom: 0.5rem; }
-    .as-arrived td { white-space: pre-wrap; min-width: 8rem; }
+{% include "style.css" %}
   </style>
 </head>
 <body>

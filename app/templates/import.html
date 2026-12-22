@@ -1,27 +1,20 @@
 {% extends "base.html" %}
 {% block title %}{{ item.filename }}{% endblock %}
-{% macro big(number, label) %}
-<article><strong>{{ "{:,}".format(number) }}</strong>{{ label }}</article>
+{% macro big(number, label, level="") %}
+<article class="{{ level }}"><strong>{{ "{:,}".format(number) }}</strong>{{ label }}</article>
 {% endmacro %}
 
 {% block content %}
 <p><a href="/">Back to all imports</a></p>
 <h1>{{ item.filename }}</h1>
-<p>Uploaded {{ item.uploaded_at|show_time }}</p>
+<p class="quiet">Uploaded {{ item.uploaded_at|show_time }}</p>
 
-{% if item.status == "accepted" %}
-<p>These numbers describe the file when it was uploaded. <a href="/review">Review</a> has what still needs a decision today.</p>
-{% endif %}
 <div class="numbers">
   {{ big(report.rows, "rows in the file") }}
   {{ big(report.homes, "homes") }}
-  {{ big(report.good + report.incomplete, "ready to export") }}
-  {{ big(report.must_decide, "need a decision") }}
+  {{ big(report.good + report.incomplete, "ready to export", "good") }}
+  {{ big(report.must_decide, "need a decision", "must-decide") }}
 </div>
-{% if report.incomplete %}
-<p>{{ "{:,}".format(report.incomplete) }} of the homes ready to export have a warning, such as a missing detail.</p>
-{% endif %}
-
 {% if item.status == "preview" %}
 <article>
   {% if already %}
@@ -32,21 +25,35 @@
   {% if matches %}
   <p>You already have {{ "{:,}".format(matches) }} of these homes. If you accept, those will be skipped and left as they are.</p>
   {% endif %}
+  {% endif %}
+  <div class="actions">
+  {% if not already %}
   <form action="/imports/{{ item.id }}/accept" method="post"><button type="submit">Accept</button></form>
   {% endif %}
-  <form action="/imports/{{ item.id }}/discard" method="post"><button type="submit" class="secondary">Discard</button></form>
+  <form action="/imports/{{ item.id }}/discard" method="post"><button type="submit" class="plain-button">Discard</button></form>
+  </div>
 </article>
 {% elif item.status == "accepted" %}
 <article>
   {% set added = report.homes - report.skipped %}
   <strong>Accepted.</strong> {{ "{:,}".format(added) }} {{ "home was" if added == 1 else "homes were" }} added to your data.
   {% if report.skipped %}{{ "{:,}".format(report.skipped) }} {{ "was" if report.skipped == 1 else "were" }} skipped because you already had {{ "it" if report.skipped == 1 else "them" }}. What you already had was not changed.{% endif %}
-  <br><a href="/homes">See your homes</a>
+  <div class="actions">
+    {% if need_decision %}<a href="/review" role="button">Review {{ "{:,}".format(need_decision) }} {{ "home" if need_decision == 1 else "homes" }}</a>{% endif %}
+    <a href="/homes">See your homes</a>
+  </div>
 </article>
-{% include "downloads.html" %}
 {% else %}
 <article><strong>Discarded.</strong> Nothing from this file was added to your data.</article>
 {% endif %}
+
+{% if item.status == "accepted" %}
+<p>These numbers describe the file when it was uploaded. <a href="/review">Review</a> has what still needs a decision today.</p>
+{% endif %}
+{% if report.incomplete %}
+<p>{{ "{:,}".format(report.incomplete) }} of the homes ready to export have a warning, such as a missing detail.</p>
+{% endif %}
+{% if item.status == "accepted" %}{% include "downloads.html" %}{% endif %}
 
 <h2>What was fixed</h2>
 {% if report.fixed %}

@@ -2,6 +2,10 @@
 {{ home.address }}{% if home.unit %}, Unit {{ home.unit }}{% endif %}, {{ home.city or "city unknown" }}, {{ home.state or "state unknown" }}
 {%- endmacro %}
 
+{% macro level_label(level) -%}
+<span class="level {{ level|replace(" ", "-") }}">{{ levels[level] }}</span>
+{%- endmacro %}
+
 {% macro pager(page, pages, query="") %}
 {% if pages > 1 %}
 <p>
@@ -45,10 +49,10 @@
   {% endif %}
   {% if item.kind == "mismatch" and home.list_price is not none and home.sqft is not none %}
   <form action="/review/{{ item.id }}" method="post">
-    <button type="submit" name="action" value="both_right" class="secondary">Both are right: {{ show_value("list_price", home.list_price) }} and {{ show_value("sqft", home.sqft) }} sqft</button>
+    <button type="submit" name="action" value="both_right" class="plain-button">Both are right: {{ show_value("list_price", home.list_price) }} and {{ show_value("sqft", home.sqft) }} sqft</button>
   </form>
   {% endif %}
-  <form action="/review/{{ item.id }}" method="post">
+  <form action="/review/{{ item.id }}" method="post" class="typed">
     {% for name in fields_of(item) %}
     {% set box = "sqft" if loop.index == 2 else "value" %}
     <label>
@@ -61,16 +65,16 @@
     {% if problem and problem.warnings %}
     <label><input type="checkbox" name="checked" value="{{ typed.value }}|{{ typed.sqft }}"> I checked, this is right</label>
     {% endif %}
-    <button type="submit" name="action" value="edit" class="secondary">Save what I typed</button>
+    <button type="submit" name="action" value="edit" class="plain-button">Save what I typed</button>
   </form>
   <form action="/review/{{ item.id }}" method="post">
-    <button type="submit" name="action" value="reject" class="secondary outline">Leave this home out</button>
+    <button type="submit" name="action" value="reject" class="quiet-button">Leave this home out</button>
   </form>
 </section>
 {% endmacro %}
 
 {% macro home_card(card) %}
-<article id="home-{{ card.home.id }}">
+<article id="home-{{ card.home.id }}" class="home-card {{ card.home.level|replace(" ", "-") }}">
   <h3><a href="/homes/{{ card.home.id }}">{{ title(card.home) }}</a></h3>
   {% for item in card.open_items if item.level == "must decide" %}{{ question(card, item) }}{% endfor %}
   {% for item in card.open_items if item.level != "must decide" %}
