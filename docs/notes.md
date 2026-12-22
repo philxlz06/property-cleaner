@@ -61,3 +61,6 @@ Build started: Tue Dec 22 10:02:27 EST 2026
 - Decision (my idea): two downloads, right after accepting a file. One has only trusted homes. The other has every
   home, with undecided values left blank and marked, so speed never puts a wrong price in the file.
 - Decision: a line with the wrong number of values is reported, not guessed. One extra comma shifts every value.
+- AI caught AI: Claude Code read the pipeline and found that one huge days_listed value crashed the whole upload.
+  Its fix was to skip that value where it crashed. We fixed the cause instead: days listed and lot size now have
+  believable limits like every other number, with tests.

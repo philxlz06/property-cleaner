@@ -24,6 +24,8 @@ LIMITS = {
     "beds": (0, 15),
     "baths": (0.5, 15),
     "year_built": (1800, 2030),
+    "lot_sqft": (0, 50_000_000),
+    "days_listed": (0, 3_650),
     "arv_estimate": (10_000, 10_000_000),
     "repair_estimate": (0, 2_000_000),
     "rent_estimate_monthly": (100, 50_000),
@@ -41,6 +43,8 @@ CHECKED_FIELDS = {
     "baths": ("Baths", INCOMPLETE, MUST_DECIDE),
     "zip": ("ZIP code", INCOMPLETE, INCOMPLETE),
     "year_built": ("Year built", INCOMPLETE, INCOMPLETE),
+    "lot_sqft": ("Lot size", INCOMPLETE, INCOMPLETE),
+    "days_listed": ("Days listed", INCOMPLETE, INCOMPLETE),
     # Estimates are opinions, not facts, so a bad one never blocks a home.
     "arv_estimate": ("ARV estimate", INCOMPLETE, INCOMPLETE),
     "repair_estimate": ("Repair estimate", INCOMPLETE, INCOMPLETE),

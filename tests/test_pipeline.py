@@ -102,5 +102,11 @@ def test_city_typo_needs_a_person():
     assert any("Dallas" in p.message for p in home.problems)
 
 
+def test_huge_number_does_not_stop_the_whole_file():
+    rows = load("messy-properties.csv")
+    rows[0]["days_listed"] = "99999999999"
+    assert len(run(rows, TODAY).homes) == 120
+
+
 def test_empty_file():
     assert run([], TODAY).homes == []

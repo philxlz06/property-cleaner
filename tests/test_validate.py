@@ -13,7 +13,8 @@ GOOD = {
     "address": "9678 Magnolia Ct", "city": "Atlanta", "state": "GA", "zip": "30361",
     "beds": 4, "baths": 2, "sqft": 2470, "list_price": 144000,
     "listed_date": date(2026, 4, 25), "year_built": 2013, "arv_estimate": 213000,
-    "repair_estimate": 27000, "rent_estimate_monthly": 1850,
+    "repair_estimate": 27000, "rent_estimate_monthly": 1850, "lot_sqft": 7593,
+    "days_listed": 18,
 }
 
 
@@ -48,6 +49,7 @@ def test_missing_details_are_only_incomplete(field, empty):
 
 @pytest.mark.parametrize("field, value", [
     ("arv_estimate", 12), ("rent_estimate_monthly", 185000), ("year_built", 19650),
+    ("days_listed", 99999999999), ("days_listed", -5), ("lot_sqft", 10**12),
 ])
 def test_bad_estimates_are_removed_but_never_block_a_home(field, value):
     row, found = problems_for(**{field: value})
