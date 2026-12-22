@@ -46,3 +46,9 @@ Build started: Tue Dec 22 10:02:27 EST 2026
   every state is covered. Checking published tables also showed the AI had missed a Texas prefix (733).
 - Changed our minds: a full state name like Texas was going to review. I said to fix it to TX first, since it
   only has one meaning. It also keeps Texas and TX rows of the same home matching.
+- Changed our minds: I asked how a problem knows which row it came from. It didn't, so now every problem and
+  change carries its row number.
+- Decision: county also wins year built, lot size and ZIP, since those are facts about the house too.
+- Decision: when unsure if two rows are the same home, keep them apart. An extra home is easy to spot, but a
+  wrongly combined one disappears without anyone noticing.
+- Checked: all 30 answer key homes match on 13 columns. 390 values, 0 wrong.

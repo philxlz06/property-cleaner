@@ -106,11 +106,11 @@ def test_unclear_dates_are_not_guessed():
 
 
 def test_row_records_what_changed():
-    raw = {"address": "9678 Magnolia Ct", "city": "atlanta", "list_price": "$144,000.0"}
+    raw = {"record_id": "R0005", "address": "9678 Magnolia Ct", "city": "atlanta", "list_price": "$144,000.0"}
     row, changes = clean_row(raw, {})
     assert row["city"] == "Atlanta"
     assert row["list_price"] == 144000
-    assert [(c.field, c.old, c.new) for c in changes] == [
-        ("city", "atlanta", "Atlanta"),
-        ("list_price", "$144,000.0", "144000"),
+    assert [(c.record_id, c.field, c.old, c.new) for c in changes] == [
+        ("R0005", "city", "atlanta", "Atlanta"),
+        ("R0005", "list_price", "$144,000.0", "144000"),
     ]

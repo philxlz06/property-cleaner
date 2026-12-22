@@ -93,6 +93,11 @@ def test_row_without_a_street_address_is_set_aside(address):
     assert problems_for(address=address)[1] == [("address", "missing", SET_ASIDE)]
 
 
+def test_problem_says_which_row_it_came_from():
+    _, [problem] = check_row({**GOOD, "record_id": "R0079", "sqft": 45000}, TODAY)
+    assert problem.record_id == "R0079"
+
+
 def test_future_date_is_removed():
     row, found = problems_for(listed_date=date(2026, 12, 26))
     assert row["listed_date"] is None

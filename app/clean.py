@@ -37,6 +37,7 @@ NUMBER = re.compile(r"^\$?\s*(-?[\d,]*\.?\d+)\.?\s*(?:sq\.?\s*ft\.?|sf)?$", re.I
 @dataclass
 class Change:
     """One line of a home's history: what changed, from what, to what, and why."""
+    record_id: str  # which row it came from, or "" for the whole home
     field: str
     old: str
     new: str
@@ -160,16 +161,17 @@ def clean_date(text, order: dict[tuple[str, str], str], source: str = "") -> dat
 def clean_row(raw: dict, date_order: dict[tuple[str, str], str]) -> tuple[dict, list[Change]]:
     """Clean every field in one row and record each change."""
     row, changes = {}, []
+    record_id = squish(raw.get("record_id"))
 
     def save(field, new, reason):
         old = str(raw.get(field) or "")
         row[field] = new
         if old.strip() and new in (None, ""):
-            changes.append(Change(field, old, "", "Could not be read"))
+            changes.append(Change(record_id, field, old, "", "Could not be read"))
         elif old != str(new if new is not None else ""):
-            changes.append(Change(field, old, str(new), reason))
+            changes.append(Change(record_id, field, old, str(new), reason))
 
-    row["record_id"] = squish(raw.get("record_id"))
+    row["record_id"] = record_id
     row["source_id"] = squish(raw.get("id"))  # kept for reference, never matched on
 
     address, row["unit"] = clean_address(raw.get("address"))

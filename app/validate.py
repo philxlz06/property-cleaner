@@ -50,8 +50,9 @@ CHECKED_FIELDS = {
 
 @dataclass
 class Problem:
+    record_id: str  # which row it came from, or "" for the whole home
     field: str
-    kind: str     # "missing" or "impossible"
+    kind: str     # "missing", "impossible" or "conflict"
     level: str    # SET_ASIDE, MUST_DECIDE or INCOMPLETE
     message: str  # plain words, shown to the manager
 
@@ -94,20 +95,21 @@ def why_impossible(field: str, row: dict, today: date) -> str | None:
 def check_row(row: dict, today: date) -> tuple[dict, list[Problem]]:
     """Return a copy of the row without impossible values, plus every problem."""
     row, problems = dict(row), []
+    record_id = row.get("record_id", "")
 
     if not re.match(r"\d+\w* \w", row.get("address") or ""):
         message = "No street address, so we can't tell which home this is"
-        problems.append(Problem("address", "missing", SET_ASIDE, message))
+        problems.append(Problem(record_id, "address", "missing", SET_ASIDE, message))
 
     for field, (name, if_missing, if_impossible) in CHECKED_FIELDS.items():
         if is_empty(row.get(field)):
-            problems.append(Problem(field, "missing", if_missing, f"{name} is missing"))
+            problems.append(Problem(record_id, field, "missing", if_missing, f"{name} is missing"))
         elif reason := why_impossible(field, row, today):
-            problems.append(Problem(field, "impossible", if_impossible, reason))
+            problems.append(Problem(record_id, field, "impossible", if_impossible, reason))
             row[field] = None
 
     if reason := why_impossible("listed_date", row, today):
-        problems.append(Problem("listed_date", "impossible", INCOMPLETE, reason))
+        problems.append(Problem(record_id, "listed_date", "impossible", INCOMPLETE, reason))
         row["listed_date"] = None
 
     return row, problems
@@ -128,7 +130,7 @@ def check_home(home: dict, row_problems: list[Problem]) -> list[Problem]:
         low, high = PRICE_PER_SQFT
         if not low <= price / sqft <= high:
             message = f"${price:,} for {sqft:,} sqft doesn't add up. One of them is probably wrong"
-            problems.append(Problem("list_price", "impossible", MUST_DECIDE, message))
+            problems.append(Problem("", "list_price", "impossible", MUST_DECIDE, message))
     return problems
 
 
