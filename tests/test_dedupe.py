@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 
 from app.dedupe import find_homes
+from app.validate import INCOMPLETE
 
 ROW = {
     "record_id": "R1", "source": "Partner Feed", "address": "100 Oak St", "unit": "",
@@ -87,6 +88,21 @@ def test_county_wins_on_beds_even_when_older():
         {"beds": 3, "source": "County Records", "listed_date": date(2026, 1, 1)},
     ))
     assert home.values["beds"] == 3
+
+
+@pytest.mark.parametrize("name, other", [("beds", 4), ("baths", 3), ("sqft", 2500)])
+def test_disagreeing_on_the_house_is_a_warning(name, other):
+    [home] = find_homes(make_rows({name: other}, {"source": "County Records"}))
+    [problem] = home.problems
+    assert (problem.field, problem.level) == (name, INCOMPLETE)
+    assert "County Records says" in problem.message
+
+
+def test_newest_zip_wins_over_county():
+    [home] = find_homes(make_rows(
+        {"zip": "75201", "listed_date": date(2026, 12, 1)}, {"source": "County Records"},
+    ))
+    assert home.values["zip"] == "75201"
 
 
 def test_newest_price_is_suggested_but_a_person_decides():

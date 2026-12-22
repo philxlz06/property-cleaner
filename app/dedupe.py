@@ -8,17 +8,18 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from app.clean import Change
-from app.validate import MUST_DECIDE, Problem, is_empty
+from app.validate import CHECKED_FIELDS, INCOMPLETE, MONEY, MUST_DECIDE, Problem, is_empty
 
-# Counties measure houses, so they win on facts about the house itself.
+# Counties keep official building records, so they break ties on facts about the
+# house. This is a judgment call: the sample has no case that tests it.
 COUNTY = "County Records"
-COUNTY_WINS = ["beds", "baths", "sqft", "year_built", "lot_sqft", "zip"]
+COUNTY_WINS = ["beds", "baths", "sqft", "year_built", "lot_sqft"]
 # For everything else, the newest row wins.
 NEWEST_WINS = [
-    "unit", "property_type", "status", "list_price", "arv_estimate",
+    "unit", "zip", "property_type", "status", "list_price", "arv_estimate",
     "repair_estimate", "rent_estimate_monthly", "days_listed",
 ]
-PRICE_GAP = 0.01  # prices more than 1% apart need a person
+ALLOWED_GAP = 0.01  # values within 1% of each other count as agreeing
 
 
 @dataclass
@@ -101,7 +102,9 @@ def combine(rows: list[dict]) -> Home:
     dates = [row["listed_date"] for row in rows if row["listed_date"]]
     home.values["first_listed_date"] = min(dates, default=None)
 
-    check_prices(home, newest_first)
+    check_conflict(home, "list_price", newest_first, MUST_DECIDE, "the newest price")
+    for name in ("beds", "baths", "sqft"):
+        check_conflict(home, name, county_first, INCOMPLETE, "county first, then newest")
     return home
 
 
@@ -130,13 +133,17 @@ def pick_value(home: Home, name: str, rows: list[dict], rule: str) -> None:
         ))
 
 
-def check_prices(home: Home, newest_first: list[dict]) -> None:
-    """Ask a person when sources disagree on price by more than PRICE_GAP."""
-    priced = [row for row in newest_first if row["list_price"]]
-    prices = {row["list_price"] for row in priced}
-    if len(prices) < 2 or (max(prices) - min(prices)) / min(prices) <= PRICE_GAP:
+def check_conflict(home: Home, name: str, rows: list[dict], level: str, why: str) -> None:
+    """Tell a person when sources disagree by more than ALLOWED_GAP."""
+    filled = [row for row in rows if not is_empty(row[name])]
+    values = [row[name] for row in filled]
+    if len(values) < 2 or max(values) - min(values) <= ALLOWED_GAP * min(values):
         return
 
-    said = "; ".join(f"{row['source']} says ${row['list_price']:,}" for row in priced)
-    message = f"Sources disagree on price. {said}. Suggested: ${priced[0]['list_price']:,}, the newest"
-    home.problems.append(Problem("", "list_price", "conflict", MUST_DECIDE, message))
+    def show(row):
+        return f"${row[name]:,}" if name in MONEY else f"{row[name]:,}"
+
+    label = CHECKED_FIELDS[name][0].lower()
+    said = "; ".join(f"{row['source']} says {show(row)}" for row in filled)
+    message = f"Sources disagree on {label}. {said}. Suggested: {show(filled[0])} from {filled[0]['source']} ({why})"
+    home.problems.append(Problem("", name, "conflict", level, message))

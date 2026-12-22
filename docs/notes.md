@@ -48,7 +48,13 @@ Build started: Tue Dec 22 10:02:27 EST 2026
   only has one meaning. It also keeps Texas and TX rows of the same home matching.
 - Changed our minds: I asked how a problem knows which row it came from. It didn't, so now every problem and
   change carries its row number.
-- Decision: county also wins year built, lot size and ZIP, since those are facts about the house too.
 - Decision: when unsure if two rows are the same home, keep them apart. An extra home is easy to spot, but a
   wrongly combined one disappears without anyone noticing.
 - Checked: all 30 answer key homes match on 13 columns. 390 values, 0 wrong.
+- Decision: county breaks ties on beds, baths, sqft, year built and lot size, because it keeps official building
+  records. ZIP and everything else: newest wins. This is a judgment call. The sample has no case that tests it.
+- Changed our minds: AI let county quietly win on beds, baths and sqft. I pointed out any source could be wrong,
+  so a disagreement there now shows a warning.
+- Changed our minds: AI said county was wrong on price every time. That was only 3 cases. I asked how the clean
+  file was made, and the price changes turned out to be spread across county, partner feed and manual entry.
+- Limitation: a wrong but believable value on a home with only one source can't be caught.
