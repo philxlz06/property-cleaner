@@ -22,8 +22,11 @@ and exports data people can trust. The manager is not an engineer.
 - Homes are matched by address + unit + city + state. Never by the incoming `id`.
 - An uploaded file is only a preview until the manager accepts it. A preview or
   discarded import must never affect accepted data.
-- Levels: "must decide" is held back from the export. "incomplete" is exported with
-  a warning. "good" is exported.
+- Levels: "must decide" is held back from the ready download; in the full download,
+  undecided numbers are blank. "incomplete" is exported with a warning. "good" is exported.
+- Review decisions: "approved" = use the suggested value, or leave it blank if there is no
+  suggestion. "edited" = the manager typed a different value. "rejected" = leave the whole
+  home out of both downloads.
 - A value a person chose is never overwritten by a later import.
 - ARV, repair and rent are estimates. Always label them "estimate" on screen.
 

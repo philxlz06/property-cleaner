@@ -39,6 +39,7 @@
   <strong>Accepted.</strong> {{ "{:,}".format(added) }} {{ "home was" if added == 1 else "homes were" }} added to your data.
   {% if report.skipped %}{{ "{:,}".format(report.skipped) }} {{ "was" if report.skipped == 1 else "were" }} skipped because you already had {{ "it" if report.skipped == 1 else "them" }}. What you already had was not changed.{% endif %}
 </article>
+{% include "downloads.html" %}
 {% else %}
 <article><strong>Discarded.</strong> Nothing from this file was added to your data.</article>
 {% endif %}

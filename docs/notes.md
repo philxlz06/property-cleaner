@@ -64,3 +64,7 @@ Build started: Tue Dec 22 10:02:27 EST 2026
 - AI caught AI: Claude Code read the pipeline and found that one huge days_listed value crashed the whole upload.
   Its fix was to skip that value where it crashed. We fixed the cause instead: days listed and lot size now have
   believable limits like every other number, with tests.
+- Asking the AI to flag conflicts before building paid off: it found that when price and sqft don't add up, my
+  rule would have blanked the price but still exported the square footage, which might be the wrong one.
+- Decision: approve = use the suggestion, edit = type a value, reject = leave the whole home out.
+- Limitation: Excel drops the first zero of a ZIP like 02134 when you double-click a CSV. The file itself is right.

@@ -1,4 +1,6 @@
 """The upload flow, tested through the website with a temporary database."""
+import csv
+import io
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -261,6 +263,80 @@ def test_accept_tries_again_when_another_import_wins_the_race(client, db, monkey
     assert len(calls) == 2
     assert count(db, Property, Property.active) == 2
     assert count(db, AuditLog, AuditLog.who == "manager") == 2
+
+
+def download(client, name):
+    page = client.get(f"/download/{name}")
+    assert page.status_code == 200
+    return list(csv.DictReader(io.StringIO(page.content.decode("utf-8-sig"))))
+
+
+def test_downloads_of_the_sample_file(client):
+    upload(client, SAMPLE)
+    results = client.post("/imports/1/accept").text
+    for page in (results, client.get("/").text):
+        assert "Download ready homes (107)" in page
+        assert "Download all homes (120)" in page
+
+    ready, everything = download(client, "ready"), download(client, "all")
+    assert (len(ready), len(everything)) == (107, 120)
+    assert not any(home["needs_review"] for home in ready)
+    assert sum(bool(home["warnings"]) for home in ready) == 39
+    assert sum(bool(home["needs_review"]) for home in everything) == 13
+
+    # Three sources disagree on this home's price.
+    assert "7562 Magnolia Blvd" not in [home["address"] for home in ready]
+    [conflict] = [home for home in everything if home["address"] == "7562 Magnolia Blvd"]
+    assert conflict["list_price"] == ""
+    assert conflict["sqft"] == "1453"
+    assert "Sources disagree on price" in conflict["needs_review"]
+    assert sum(len(home["source_records"].split("; ")) for home in everything) == 187
+
+
+def test_download_filename_has_the_date(client):
+    header = client.get("/download/ready").headers["content-disposition"]
+    assert header == f'attachment; filename="ready-homes-{datetime.now(UTC).date()}.csv"'
+
+
+def test_previews_and_discarded_imports_are_never_exported(client):
+    upload(client, HEADER + OAK)
+    upload(client, HEADER + ELM)
+    client.post("/imports/2/discard")
+    assert download(client, "ready") == download(client, "all") == []
+    for path in ("/", "/imports/1", "/imports/2"):
+        assert "/download/" not in client.get(path).text
+
+    client.post("/imports/1/accept")
+    assert [home["address"] for home in download(client, "all")] == ["1 Oak St"]
+
+
+def test_downloads_cover_every_accepted_import(client):
+    upload(client, HEADER + OAK)
+    upload(client, HEADER + OAK.replace("200000", "300000") + ELM)
+    client.post("/imports/1/accept")
+    client.post("/imports/2/accept")
+    homes = download(client, "all")
+    assert [(h["address"], h["list_price"]) for h in homes] == [
+        ("1 Oak St", "200000"), ("2 Elm St", "190000"),
+    ]
+    assert homes[0]["source_records"] == "A1"  # the skipped copy isn't a source
+
+
+def test_rejected_homes_are_in_neither_file(client, db):
+    upload(client, HEADER + OAK + ELM)
+    client.post("/imports/1/accept")
+    db.scalars(select(ReviewItem).order_by(ReviewItem.id)).first().status = "rejected"
+    db.commit()
+    assert [home["address"] for home in download(client, "ready")] == ["2 Elm St"]
+    assert [home["address"] for home in download(client, "all")] == ["2 Elm St"]
+    assert "Download all homes (1)" in client.get("/").text
+
+
+def test_formulas_in_a_file_are_safe_in_the_download(client):
+    upload(client, HEADER + OAK.replace("Partner Feed", "=1+1").replace("A1", "@x"))
+    client.post("/imports/1/accept")
+    [home] = download(client, "all")
+    assert (home["sources"], home["source_records"]) == ("'=1+1", "'@x")
 
 
 def test_unknown_import(client):

@@ -1,14 +1,15 @@
 """Saves and loads imports. All database queries live here."""
 import hashlib
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.clean import Change
 from app.dedupe import Home
+from app.export import VALUE_COLUMNS, ExportHome
 from app.models import (
     ACCEPTED, DISCARDED, PREVIEW, AuditLog, Import, Property, RawRecord, ReviewItem,
 )
@@ -54,6 +55,44 @@ def find_matches(db: Session, import_id: int) -> dict[int, int]:
         id: accepted[tuple(key)] for id, *key in new
         if key[2] and key[3] and tuple(key) in accepted
     }
+
+
+# --- Downloads ---
+
+def exportable():
+    """Accepted homes, except any the manager rejected."""
+    rejected = select(ReviewItem.property_id).where(ReviewItem.status == "rejected")
+    return Property.active & Property.id.not_in(rejected)
+
+
+def count_downloads(db: Session) -> dict[str, int]:
+    query = select(Property.level, func.count()).where(exportable()).group_by(Property.level)
+    levels = {name: count for name, count in db.execute(query)}
+    return {"ready": levels.get(GOOD, 0) + levels.get(INCOMPLETE, 0), "all": sum(levels.values())}
+
+
+def get_export_homes(db: Session) -> list[ExportHome]:
+    rows, problems = defaultdict(list), defaultdict(list)
+    for property_id, source, record_id in db.execute(
+        select(RawRecord.property_id, RawRecord.source, RawRecord.record_id)
+        .join(Property, RawRecord.property_id == Property.id)
+        .where(exportable()).order_by(RawRecord.id)
+    ):
+        rows[property_id].append((source, record_id))
+    for item in db.scalars(
+        select(ReviewItem).join(Property, ReviewItem.property_id == Property.id)
+        .where(exportable(), ReviewItem.status == "open").order_by(ReviewItem.id)
+    ):
+        problems[item.property_id].append(
+            Problem("", item.field, item.kind, item.level, item.message)
+        )
+    return [
+        ExportHome(
+            home.id, home.level, {name: getattr(home, name) for name in VALUE_COLUMNS},
+            rows[home.id], problems[home.id],
+        )
+        for home in db.scalars(select(Property).where(exportable()).order_by(Property.id))
+    ]
 
 
 # --- Saving a preview ---
