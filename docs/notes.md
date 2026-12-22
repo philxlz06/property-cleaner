@@ -1,1 +1,40 @@
 Build started: Tue Dec 22 10:02:27 EST 2026
+
+## Hosting and cost
+- Render free plan (web server) + Neon free plan (Postgres). Cost: $0/month.
+- The free server sleeps when nobody visits. The next visitor waits 50+ seconds.
+- The free plan runs one small server and can't scale out to more.
+- If 1,000 people came tomorrow: that one server breaks first. Pages slow down, then time out.
+- First fix: move to a paid Render plan so it stays awake, then add more servers.
+- Next limit: database connections, since every server opens its own.
+
+
+## Decisions
+- User: an operations manager, not an engineer. No login, so reviewers can click straight in.
+- Same home = same address + unit + city + state. Never the incoming id: P081 is on 5 homes.
+- Units: property type decides if a missing unit is safe to combine (my idea). Similar prices are never proof.
+- Price conflict: suggest the newest valid price, a person confirms. Any gap over 1% goes to review.
+- County wins beds, baths and sqft. This file never tests that rule, so it has its own test.
+- Bad price or sqft: held back from export. Missing beds, baths or ZIP: exported with a warning.
+- No address: set aside with a reason, never deleted.
+- Dates: newest is used for price, oldest for "first listed" (my idea).
+- days_listed: kept as the source sent it, because it never matches the listed dates.
+- Clean homes get our own id. Original row numbers are kept so every home can be traced.
+- Fixed rules, not an AI agent: same input gives the same answer, and it can be tested.
+- Python csv module, not pandas: pandas guesses types and can break ZIP codes.
+- uv instead of pip: the lockfile pins exact versions.
+
+## Changed our minds
+- Price limit $1,000 -> $10,000. The data had three $1,200 prices the old limit missed.
+- Price gap 10% -> 1%. The three real conflicts are only 3-6% apart.
+- ZIPs: planned to fix the format. The missing digit is the last one, so padding would invent a ZIP.
+- Dates: AI first wanted to flag 39 unclear dates. Checking the file showed a clear pattern.
+- Dates again: AI learned the pattern from the whole file. I asked what happens if each source
+  writes dates differently, so it now learns per source.
+- days_listed: I expected it to equal today minus the listed date. Checked: 0 of 187 rows match.
+
+## Known limitations
+- A source with no clear dates borrows the whole file's date pattern, which could be wrong for it.
+
+## What broke
+- Nothing yet.
