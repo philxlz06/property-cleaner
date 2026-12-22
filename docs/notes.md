@@ -68,3 +68,9 @@ Build started: Tue Dec 22 10:02:27 EST 2026
   rule would have blanked the price but still exported the square footage, which might be the wrong one.
 - Decision: approve = use the suggestion, edit = type a value, reject = leave the whole home out.
 - Limitation: Excel drops the first zero of a ZIP like 02134 when you double-click a CSV. The file itself is right.
+- Checked on the live site: decided a home, redeployed, and the decision was still there.
+- Found by using it: after a second upload the page said 11 homes needed a decision but the button said 21, because
+  Review mixed every file. I asked for a review of just the file I uploaded.
+- Tested with a file from a separate AI session that never saw our rules: 60 rows, 42 homes, with traps. Two
+  different homes were never combined, and no wrong price reached the ready file. 9 of 13 repeated homes fully matched.
+- County rule got one wrong there: an old county sale from 2025 won on beds and baths. It did show a warning.

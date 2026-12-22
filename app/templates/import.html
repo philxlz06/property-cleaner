@@ -39,7 +39,7 @@
   <strong>Accepted.</strong> {{ "{:,}".format(added) }} {{ "home was" if added == 1 else "homes were" }} added to your data.
   {% if report.skipped %}{{ "{:,}".format(report.skipped) }} {{ "was" if report.skipped == 1 else "were" }} skipped because you already had {{ "it" if report.skipped == 1 else "them" }}. What you already had was not changed.{% endif %}
   <div class="actions">
-    {% if need_decision %}<a href="/review" role="button">Review {{ "{:,}".format(need_decision) }} {{ "home" if need_decision == 1 else "homes" }}</a>{% endif %}
+    {% if still_open %}<a href="/review?import_id={{ item.id }}" role="button">Review {{ "{:,}".format(still_open) }} {{ "home" if still_open == 1 else "homes" }}</a>{% endif %}
     <a href="/homes">See your homes</a>
   </div>
 </article>

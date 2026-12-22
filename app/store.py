@@ -341,8 +341,11 @@ def get_history(db: Session, home: Property) -> list[AuditLog]:
 
 # --- Review ---
 
-def queue_order(db: Session) -> list[tuple[int, int]]:
-    """(home id, place) for every home with an open item: price, sqft, the rest, optional."""
+def queue_order(db: Session, import_id: int | None = None) -> list[tuple[int, int]]:
+    """(home id, place) for every home with an open item: price, sqft, the rest, optional.
+
+    With an import_id, only the homes that import added.
+    """
     place = func.min(case(
         (ReviewItem.level != MUST_DECIDE, review.OPTIONAL),
         (ReviewItem.field == "list_price", 0), (ReviewItem.field == "sqft", 1), else_=2,
@@ -352,6 +355,8 @@ def queue_order(db: Session) -> list[tuple[int, int]]:
         .where(exportable(), ReviewItem.status == "open")
         .group_by(Property.id).order_by(place, Property.id)
     )
+    if import_id is not None:
+        query = query.where(Property.import_id == import_id)
     return [(id, number) for id, number in db.execute(query)]
 
 

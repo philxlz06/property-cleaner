@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 {% from "macros.html" import home_card, pager %}
 {% block title %}Review{% endblock %}
+{% set import_id = only_import.id if only_import else None %}
 {% block content %}
 <h1>Review</h1>
-<p>{{ "{:,}".format(need_decision) }} {{ "home needs" if need_decision == 1 else "homes need" }} a decision.
+{% if only_import %}
+<p>Showing only homes from <strong>{{ only_import.filename }}</strong>. <a href="/review">See all files</a></p>
+{% endif %}
+<p>{{ "{:,}".format(needed_total) }} {{ "home needs" if needed_total == 1 else "homes need" }} a decision.
   {{ "{:,}".format(optional_total) }} {{ "has" if optional_total == 1 else "have" }} only missing or doubtful details, which are optional.</p>
 
 {% if not needed and not optional %}
@@ -12,12 +16,12 @@
 {% if needed %}
 <h2>Need a decision</h2>
 <p>These homes stay out of the ready download until you decide.</p>
-{% for card in needed %}{{ home_card(card) }}{% endfor %}
+{% for card in needed %}{{ home_card(card, import_id) }}{% endfor %}
 {% endif %}
 {% if optional %}
 <h2>Missing details</h2>
 <p><strong>Optional.</strong> These homes are already in the ready download, with a warning. Fill in what you know and skip the rest.</p>
-{% for card in optional %}{{ home_card(card) }}{% endfor %}
+{% for card in optional %}{{ home_card(card, import_id) }}{% endfor %}
 {% endif %}
-{{ pager(page, pages) }}
+{{ pager(page, pages, "&import_id=" ~ import_id if import_id else "") }}
 {% endblock %}

@@ -80,6 +80,86 @@ def test_queue_shows_every_source_and_puts_price_first(client):
         assert text in page
 
 
+# --- Review only one import ---
+
+def accept_two_files(client):
+    """Homes 1 and 2 come from first.csv, homes 3 and 4 from second.csv. All need a price."""
+    for number, name in enumerate(("first.csv", "second.csv"), start=1):
+        rows = [row(f"B{i}", f"{number}{i} Oak St", price=12) for i in (1, 2)]
+        upload(client, FULL_HEADER + "".join(rows), name)
+        client.post(f"/imports/{number}/accept")
+
+
+def shown_homes(page):
+    return [id for id in range(1, 5) if f'<article id="home-{id}"' in page.text]
+
+
+def test_review_can_show_one_import(client):
+    accept_two_files(client)
+    page = client.get("/review?import_id=2")
+    assert shown_homes(page) == [3, 4]
+    assert "Showing only homes from <strong>second.csv</strong>" in page.text
+    assert '<a href="/review">See all files</a>' in page.text
+    assert "2 homes need a decision" in page.text
+    assert "Review (4 need a decision)" in page.text  # the menu counts everything
+
+    everything = client.get("/review")
+    assert shown_homes(everything) == [1, 2, 3, 4]
+    assert "4 homes need a decision" in everything.text
+    assert "Showing only" not in everything.text
+    assert client.get("/review?import_id=99").status_code == 404
+
+
+def test_the_results_button_counts_only_its_own_file(client, db):
+    accept_two_files(client)
+    decide(client, items(db)[2], "approve")
+    page = client.get("/imports/2").text
+    assert '<a href="/review?import_id=2" role="button">Review 1 home</a>' in page
+    assert "Review (3 need a decision)" in page
+    assert 'href="/review?import_id=1" role="button">Review 2 homes</a>' in client.get("/imports/1").text
+    decide(client, items(db)[3], "approve")
+    assert 'href="/review?import_id=2"' not in client.get("/imports/2").text
+
+
+def test_decisions_stay_in_the_filter(client, db):
+    accept_two_files(client)
+    third, fourth = items(db)[2:]
+    # Every button on the page keeps the filter.
+    page = client.get("/review?import_id=2").text
+    assert page.count('action="/review/') == page.count('?import_id=2" method="post"') > 0
+
+    def approve(item):
+        url = f"/review/{item.id}?import_id=2"
+        return client.post(url, data={"action": "approve"}, follow_redirects=False).headers["location"]
+
+    # The last home in the file goes back to the file's first, not to another file's.
+    assert approve(fourth) == "/review?import_id=2&page=1#home-3"
+    assert approve(third) == "/review?import_id=2"
+    page = client.get("/review?import_id=2")
+    assert shown_homes(page) == []
+    assert "Nothing to review" in page.text
+    assert "See all files" in page.text
+
+
+def test_a_refused_decision_stays_in_the_filter(client, db):
+    accept_two_files(client)
+    page = client.post(
+        f"/review/{items(db)[2].id}?import_id=2", data={"action": "edit", "value": "9000000"},
+    )
+    assert page.status_code == 409
+    assert page.text.count('action="/review/') == page.text.count('?import_id=2" method="post"') > 0
+    assert '<a href="/review?import_id=2">Back to the review queue</a>' in page.text
+
+
+def test_page_links_stay_in_the_filter(client, monkeypatch):
+    monkeypatch.setattr("app.main.PAGE_SIZE", 1)
+    accept_two_files(client)
+    first = client.get("/review?import_id=2")
+    assert "Page 1 of 2" in first.text
+    assert 'href="?page=2&amp;import_id=2"' in first.text
+    assert shown_homes(client.get("/review?page=2&import_id=2")) == [4]
+
+
 # --- Approve, edit, reject ---
 
 def test_approve_uses_the_suggestion(client, db):

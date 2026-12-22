@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import export, pipeline, review, store
 from app.db import engine
-from app.models import PREVIEW, Base
+from app.models import ACCEPTED, PREVIEW, Base
 from app.clean import clean_number
 from app.read_csv import BadFile, read_csv
 from app.validate import INCOMPLETE, MUST_DECIDE
@@ -115,6 +115,8 @@ def show_import(request: Request, db: Db, import_id: int):
     if item.status == PREVIEW:
         page["already"] = store.find_accepted(db, item.file_hash)
         page["matches"] = len(store.find_matches(db, import_id))
+    if item.status == ACCEPTED:
+        page["still_open"] = count_needed(store.queue_order(db, import_id))
     return render(request, db, "import.html", **page)
 
 
@@ -131,31 +133,41 @@ def discard(db: Db, import_id: int):
 
 
 @app.get("/review")
-def review_queue(request: Request, db: Db, page: int = 1):
-    order = store.queue_order(db)
+def review_queue(request: Request, db: Db, page: int = 1, import_id: int | None = None):
+    only_import = None
+    if import_id is not None:
+        only_import = store.get_import(db, import_id)
+        if not only_import:
+            return message_page(request, db, "We couldn't find that import.")
+    order = store.queue_order(db, import_id)
     pages = max(1, -(-len(order) // PAGE_SIZE))
     page = min(max(page, 1), pages)
     shown = order[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
     optional = {id for id, place in shown if review.is_optional(place)}
     cards = store.load_cards(db, [id for id, _ in shown])
     return render(
-        request, db, "review.html", page=page, pages=pages,
+        request, db, "review.html", page=page, pages=pages, only_import=only_import,
         needed=[card for card in cards if card.home.id not in optional],
         optional=[card for card in cards if card.home.id in optional],
-        optional_total=sum(review.is_optional(place) for _, place in order),
+        needed_total=count_needed(order), optional_total=len(order) - count_needed(order),
     )
+
+
+def count_needed(order: list[tuple[int, int]]) -> int:
+    """How many homes in the queue need a decision."""
+    return sum(not review.is_optional(place) for _, place in order)
 
 
 @app.post("/review/{item_id}")
 def decide(
     request: Request, db: Db, item_id: int, action: Annotated[str, Form()],
     value: Annotated[str, Form()] = "", sqft: Annotated[str, Form()] = "",
-    checked: Annotated[str, Form()] = "",
+    checked: Annotated[str, Form()] = "", import_id: int | None = None,
 ):
     home_id = store.home_of_item(db, item_id)
     if not home_id or action not in ("approve", "edit", "both_right", "reject"):
         return message_page(request, db, "We couldn't find that question.")
-    before = store.queue_order(db)
+    before = store.queue_order(db, import_id)
     typed = {"value": value, "sqft": sqft}
     try:
         # The tick only counts for the values it was shown with.
@@ -167,18 +179,22 @@ def decide(
             typed = {"value": item.suggested_value or "", "sqft": ""}
         return render(
             request, db, "not_saved.html", 409, card=card, item_id=item_id, problem=problem,
-            typed=typed,
+            typed=typed, import_id=import_id,
         )
-    after = store.queue_order(db)
-    return RedirectResponse(queue_place(after, review.next_home(before, after, home_id)), 303)
+    after = store.queue_order(db, import_id)
+    next_id = review.next_home(before, after, home_id)
+    return RedirectResponse(queue_place(after, next_id, import_id), 303)
 
 
-def queue_place(order: list[tuple[int, int]], home_id: int | None) -> str:
+def queue_place(
+    order: list[tuple[int, int]], home_id: int | None, import_id: int | None = None,
+) -> str:
     ids = [id for id, _ in order]
+    only = "" if import_id is None else f"import_id={import_id}"
     if home_id not in ids:
-        return "/review"
+        return f"/review?{only}" if only else "/review"
     page = ids.index(home_id) // PAGE_SIZE + 1
-    return f"/review?page={page}#home-{home_id}"
+    return f"/review?{only}{'&' if only else ''}page={page}#home-{home_id}"
 
 
 @app.post("/review/{item_id}/reopen")

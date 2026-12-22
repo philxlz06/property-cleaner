@@ -16,7 +16,7 @@
 </article>
 <h2><a href="/homes/{{ card.home.id }}">{{ title(card.home) }}</a></h2>
 {% if not card.left_out %}
-{% for item in card.open_items if item.id == item_id %}{{ question(card, item, problem, typed) }}{% endfor %}
+{% for item in card.open_items if item.id == item_id %}{{ question(card, item, problem, typed, import_id) }}{% endfor %}
 {% endif %}
-<p><a href="/review">Back to the review queue</a></p>
+<p><a href="/review{% if import_id %}?import_id={{ import_id }}{% endif %}">Back to the review queue</a></p>
 {% endblock %}

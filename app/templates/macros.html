@@ -36,23 +36,25 @@
 </div>
 {% endmacro %}
 
-{# One question with its buttons. After a refused try, "problem" says why and "typed" has what was entered. #}
-{% macro question(card, item, problem=None, typed=None) %}
+{# One question with its buttons. After a refused try, "problem" says why and "typed" has what was entered.
+   "import_id" is set when Review shows only one file, so the next page does too. #}
+{% macro question(card, item, problem=None, typed=None, import_id=None) %}
 {% set home = card.home %}
+{% set action = "/review/" ~ item.id ~ ("?import_id=" ~ import_id if import_id else "") %}
 <section class="question">
   <p><strong>{{ item.message }}</strong></p>
   {{ what_sources_said(card, item) }}
   {% if approve_label(item) %}
-  <form action="/review/{{ item.id }}" method="post">
+  <form action="{{ action }}" method="post">
     <button type="submit" name="action" value="approve">{{ approve_label(item) }}</button>
   </form>
   {% endif %}
   {% if item.kind == "mismatch" and home.list_price is not none and home.sqft is not none %}
-  <form action="/review/{{ item.id }}" method="post">
+  <form action="{{ action }}" method="post">
     <button type="submit" name="action" value="both_right" class="plain-button">Both are right: {{ show_value("list_price", home.list_price) }} and {{ show_value("sqft", home.sqft) }} sqft</button>
   </form>
   {% endif %}
-  <form action="/review/{{ item.id }}" method="post" class="typed">
+  <form action="{{ action }}" method="post" class="typed">
     {% for name in fields_of(item) %}
     {% set box = "sqft" if loop.index == 2 else "value" %}
     <label>
@@ -67,19 +69,19 @@
     {% endif %}
     <button type="submit" name="action" value="edit" class="plain-button">Save what I typed</button>
   </form>
-  <form action="/review/{{ item.id }}" method="post">
+  <form action="{{ action }}" method="post">
     <button type="submit" name="action" value="reject" class="quiet-button">Leave this home out</button>
   </form>
 </section>
 {% endmacro %}
 
-{% macro home_card(card) %}
+{% macro home_card(card, import_id=None) %}
 <article id="home-{{ card.home.id }}" class="home-card {{ card.home.level|replace(" ", "-") }}">
   <h3><a href="/homes/{{ card.home.id }}">{{ title(card.home) }}</a></h3>
-  {% for item in card.open_items if item.level == "must decide" %}{{ question(card, item) }}{% endfor %}
+  {% for item in card.open_items if item.level == "must decide" %}{{ question(card, item, import_id=import_id) }}{% endfor %}
   {% for item in card.open_items if item.level != "must decide" %}
   {% if loop.first and card.home.level == "must decide" %}<p class="question"><small>Optional: fill these in if you know them.</small></p>{% endif %}
-  {{ question(card, item) }}
+  {{ question(card, item, import_id=import_id) }}
   {% endfor %}
 </article>
 {% endmacro %}
