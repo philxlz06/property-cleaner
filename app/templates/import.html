@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ item.filename }}{% endblock %}
+{% macro big(number, label) %}
+<article><strong>{{ "{:,}".format(number) }}</strong>{{ label }}</article>
+{% endmacro %}
+
+{% block content %}
+<p><a href="/">Back to all imports</a></p>
+<h1>{{ item.filename }}</h1>
+<p>Uploaded {{ item.uploaded_at|show_time }}</p>
+
+<div class="numbers">
+  {{ big(report.rows, "rows in the file") }}
+  {{ big(report.homes, "homes") }}
+  {{ big(report.good + report.incomplete, "ready to export") }}
+  {{ big(report.must_decide, "need a decision") }}
+</div>
+{% if report.incomplete %}
+<p>{{ "{:,}".format(report.incomplete) }} of the homes ready to export have a warning, such as a missing detail.</p>
+{% endif %}
+
+{% if item.status == "preview" %}
+<article>
+  {% if already %}
+  <p><strong>You already imported this same file</strong> on {{ already.uploaded_at|show_time }}, so it can't be accepted again.
+    <a href="/imports/{{ already.id }}">See that import</a></p>
+  {% else %}
+  <p><strong>This is a preview.</strong> Nothing is added to your data until you accept it.</p>
+  {% if matches %}
+  <p>You already have {{ "{:,}".format(matches) }} of these homes. If you accept, those will be skipped and left as they are.</p>
+  {% endif %}
+  <form action="/imports/{{ item.id }}/accept" method="post"><button type="submit">Accept</button></form>
+  {% endif %}
+  <form action="/imports/{{ item.id }}/discard" method="post"><button type="submit" class="secondary">Discard</button></form>
+</article>
+{% elif item.status == "accepted" %}
+<article>
+  {% set added = report.homes - report.skipped %}
+  <strong>Accepted.</strong> {{ "{:,}".format(added) }} {{ "home was" if added == 1 else "homes were" }} added to your data.
+  {% if report.skipped %}{{ "{:,}".format(report.skipped) }} {{ "was" if report.skipped == 1 else "were" }} skipped because you already had {{ "it" if report.skipped == 1 else "them" }}. What you already had was not changed.{% endif %}
+</article>
+{% else %}
+<article><strong>Discarded.</strong> Nothing from this file was added to your data.</article>
+{% endif %}
+
+<h2>What was fixed</h2>
+{% if report.fixed %}
+<ul>
+  {% for reason, count in report.fixed.items() %}<li>{{ reason }}: {{ "{:,}".format(count) }}</li>{% endfor %}
+</ul>
+{% else %}<p>Nothing needed fixing.</p>{% endif %}
+
+<h2>Problems before and after</h2>
+{% if report.before %}
+<p>Before counts rows in the file. After counts homes that still have the problem.</p>
+<div class="scroll">
+  <table>
+    <thead><tr><th>Problem</th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+      {% for name, count in report.before.items() %}
+      <tr><td>{{ name|plain_problem }}</td><td>{{ "{:,}".format(count) }}</td><td>{{ "{:,}".format(report.after.get(name, 0)) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<p>No problems found.</p>{% endif %}
+
+<h2>How good is each source?</h2>
+<p>Rows that arrived with nothing missing or impossible.</p>
+<div class="scroll">
+  <table>
+    <thead><tr><th>Source</th><th>Good rows</th><th>Score</th></tr></thead>
+    <tbody>
+      {% for name, (usable, total) in report.sources.items() %}
+      <tr><td>{{ name or "No source given" }}</td><td>{{ "{:,}".format(usable) }} of {{ "{:,}".format(total) }}</td><td>{{ (100 * usable / total)|round|int }}%</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if report.warnings %}
+<h2>Worth knowing</h2>
+<ul>{% for warning in report.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2>Rows we couldn't use</h2>
+{% if set_aside or report.unreadable %}
+<ul>
+  {% for record in set_aside %}
+  <li>{{ record.record_id }}{% if record.source %} ({{ record.source }}){% endif %}:
+    {% for problem in record.problems if problem.level == "set aside" %}{{ problem.message }}{% endfor %}</li>
+  {% endfor %}
+  {% for line in report.unreadable %}<li>{{ line }}</li>{% endfor %}
+</ul>
+{% else %}<p>None. Every row was used.</p>{% endif %}
+{% endblock %}

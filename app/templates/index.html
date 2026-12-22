@@ -1,15 +1,39 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Property Data Cleaner</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-</head>
-<body>
-  <main class="container">
-    <h1>Property Data Cleaner</h1>
-    <p>Import messy property data, review what's uncertain, export what you can trust.</p>
-  </main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block content %}
+<h1>Property Data Cleaner</h1>
+<p>Import messy property data, review what's uncertain, export what you can trust.</p>
+
+{% if error %}
+<article role="alert"><strong>We couldn't do that.</strong> {{ error }}</article>
+{% endif %}
+{% if already %}
+<article role="alert">
+  <strong>You already imported this file</strong> on {{ already.uploaded_at|show_time }}, so nothing was added.
+  <a href="/imports/{{ already.id }}">See that import</a>
+</article>
+{% endif %}
+
+<form action="/imports" method="post" enctype="multipart/form-data">
+  <label>
+    CSV file
+    <input type="file" name="file" accept=".csv,text/csv" required>
+    <small>Up to {{ max_mb }} MB. You'll see a preview before anything is added to your data.</small>
+  </label>
+  <button type="submit">Upload and preview</button>
+</form>
+
+<h2>Past imports</h2>
+{% for item in imports %}
+<article>
+  <a href="/imports/{{ item.id }}"><strong>{{ item.filename }}</strong></a><br>
+  {{ item.uploaded_at|show_time }} · {{ item.status|capitalize }}<br>
+  {{ "{:,}".format(item.report.rows) }} rows ·
+  {{ "{:,}".format(item.report.homes) }} homes ·
+  {{ "{:,}".format(item.report.good + item.report.incomplete) }} ready to export ·
+  {{ "{:,}".format(item.report.must_decide) }} need a decision
+  {%- if item.report.skipped %} · {{ "{:,}".format(item.report.skipped) }} skipped{% endif %}
+</article>
+{% else %}
+<p>Nothing yet. Upload a file to get started.</p>
+{% endfor %}
+{% endblock %}
