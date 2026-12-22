@@ -9,6 +9,9 @@
 <h1>{{ item.filename }}</h1>
 <p>Uploaded {{ item.uploaded_at|show_time }}</p>
 
+{% if item.status == "accepted" %}
+<p>These numbers describe the file when it was uploaded. <a href="/review">Review</a> has what still needs a decision today.</p>
+{% endif %}
 <div class="numbers">
   {{ big(report.rows, "rows in the file") }}
   {{ big(report.homes, "homes") }}
@@ -38,6 +41,7 @@
   {% set added = report.homes - report.skipped %}
   <strong>Accepted.</strong> {{ "{:,}".format(added) }} {{ "home was" if added == 1 else "homes were" }} added to your data.
   {% if report.skipped %}{{ "{:,}".format(report.skipped) }} {{ "was" if report.skipped == 1 else "were" }} skipped because you already had {{ "it" if report.skipped == 1 else "them" }}. What you already had was not changed.{% endif %}
+  <br><a href="/homes">See your homes</a>
 </article>
 {% include "downloads.html" %}
 {% else %}

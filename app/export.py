@@ -56,12 +56,8 @@ def to_line(home: ExportHome) -> dict:
 def undecided_fields(home: ExportHome) -> set[str]:
     problems = [p for p in home.open_problems if p.level == MUST_DECIDE]
     fields = {p.field for p in problems} & BLANK_UNTIL_DECIDED
-    # An impossible price is removed when it arrives. If the price is still here,
-    # it doesn't add up with the sqft, and either one could be wrong.
-    if home.values["list_price"] is not None and any(
-        p.field == "list_price" and p.kind == "impossible" for p in problems
-    ):
-        fields.add("sqft")
+    if any(p.kind == "mismatch" for p in problems):
+        fields.add("sqft")  # it doesn't add up with the price, and either could be wrong
     return fields
 
 

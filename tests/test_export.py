@@ -53,12 +53,15 @@ def test_undecided_numbers_are_blank_with_the_reason(field):
 
 
 def test_price_and_sqft_are_both_blank_when_they_do_not_add_up():
-    [line] = read(make_home(must_decide("list_price", "impossible"), sqft=9500))
+    [line] = read(make_home(must_decide("list_price", "mismatch"), sqft=9500))
     assert (line["list_price"], line["sqft"]) == ("", "")
 
 
 def test_sqft_is_kept_when_only_the_price_was_impossible():
     [line] = read(make_home(must_decide("list_price", "impossible"), list_price=None))
+    assert (line["list_price"], line["sqft"]) == ("", "1500")
+    # Also after a manager fixed the price and then reopened the question.
+    [line] = read(make_home(must_decide("list_price", "impossible")))
     assert (line["list_price"], line["sqft"]) == ("", "1500")
 
 

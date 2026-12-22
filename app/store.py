@@ -1,17 +1,19 @@
 """Saves and loads imports. All database queries live here."""
 import hashlib
 from collections import Counter, defaultdict
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
+from datetime import date
 
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import case, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import review
 from app.clean import Change
 from app.dedupe import Home
 from app.export import VALUE_COLUMNS, ExportHome
 from app.models import (
-    ACCEPTED, DISCARDED, PREVIEW, AuditLog, Import, Property, RawRecord, ReviewItem,
+    ACCEPTED, DISCARDED, PREVIEW, AuditLog, Import, Property, RawRecord, ReviewItem, now,
 )
 from app.pipeline import GOOD, Result, level
 from app.read_csv import CsvFile
@@ -59,10 +61,13 @@ def find_matches(db: Session, import_id: int) -> dict[int, int]:
 
 # --- Downloads ---
 
+def left_out():
+    return Property.id.in_(select(ReviewItem.property_id).where(ReviewItem.status == "rejected"))
+
+
 def exportable():
     """Accepted homes, except any the manager rejected."""
-    rejected = select(ReviewItem.property_id).where(ReviewItem.status == "rejected")
-    return Property.active & Property.id.not_in(rejected)
+    return Property.active & ~left_out()
 
 
 def count_downloads(db: Session) -> dict[str, int]:
@@ -254,3 +259,233 @@ def change_status(db: Session, import_id: int, new: str) -> bool:
         change = Change("", "import", PREVIEW, new, f"Manager {new} this import")
         save_many(db, AuditLog, [history_line(import_id, None, change, who="manager")])
     return bool(changed)
+
+
+# --- Homes ---
+
+@dataclass
+class HomeCard:
+    """A home with everything needed to show it."""
+    home: Property
+    rows: list[RawRecord]
+    listed: dict[str, date | None]  # record_id -> the date we understood
+    open_items: list[ReviewItem] = field(default_factory=list)
+    closed_items: list[ReviewItem] = field(default_factory=list)
+
+    @property
+    def left_out(self) -> bool:
+        return any(item.status == "rejected" for item in self.closed_items)
+
+
+def load_cards(db: Session, ids: list[int]) -> list[HomeCard]:
+    """In the same order as the ids."""
+    rows, items, listed = defaultdict(list), defaultdict(list), defaultdict(dict)
+    for row in db.scalars(
+        select(RawRecord).where(RawRecord.property_id.in_(ids)).order_by(RawRecord.id)
+    ):
+        rows[row.property_id].append(row)
+        # A date that was already in our format has no history line.
+        listed[row.property_id][row.record_id] = row.raw.get("listed_date") or ""
+    for item in db.scalars(
+        select(ReviewItem).where(ReviewItem.property_id.in_(ids)).order_by(ReviewItem.id)
+    ):
+        items[item.property_id].append(item)
+    for change in db.scalars(
+        select(AuditLog).where(AuditLog.property_id.in_(ids), AuditLog.field == "listed_date")
+        .order_by(AuditLog.id)
+    ):
+        listed[change.property_id][change.record_id] = change.new  # the last one counts
+
+    homes = {home.id: home for home in db.scalars(select(Property).where(Property.id.in_(ids)))}
+    return [
+        HomeCard(
+            homes[id], rows[id],
+            {record: to_date(text) for record, text in listed[id].items()},
+            [item for item in items[id] if item.status == "open"],
+            [item for item in items[id] if item.status != "open"],
+        )
+        for id in ids
+    ]
+
+
+def to_date(text: str) -> date | None:
+    try:
+        return date.fromisoformat(text)
+    except ValueError:  # blank, or a cell with only spaces, which is logged as "None"
+        return None
+
+
+def get_card(db: Session, home_id: int) -> HomeCard | None:
+    accepted = db.scalar(select(Property.id).where(Property.id == home_id, Property.active))
+    return load_cards(db, [home_id])[0] if accepted else None
+
+
+def search_homes(db: Session, address: str, level_name: str, page: int, size: int):
+    """One page of accepted homes, and how many there are in all."""
+    where = [Property.active, Property.address.icontains(address, autoescape=True)]
+    if level_name == "left out":
+        where.append(left_out())
+    elif level_name:
+        where += [Property.level == level_name, ~left_out()]
+    total = db.scalar(select(func.count()).select_from(Property).where(*where))
+    query = select(Property, left_out()).where(*where).order_by(Property.address, Property.id)
+    return db.execute(query.limit(size).offset((page - 1) * size)).all(), total
+
+
+def get_history(db: Session, home: Property) -> list[AuditLog]:
+    """Everything about this home, and when its import was accepted. Oldest first."""
+    about_import = (AuditLog.import_id == home.import_id) & (AuditLog.field == "import")
+    query = select(AuditLog).where((AuditLog.property_id == home.id) | about_import)
+    return list(db.scalars(query.order_by(AuditLog.id)))
+
+
+# --- Review ---
+
+def queue_order(db: Session) -> list[tuple[int, int]]:
+    """(home id, place) for every home with an open item: price, sqft, the rest, optional."""
+    place = func.min(case(
+        (ReviewItem.level != MUST_DECIDE, review.OPTIONAL),
+        (ReviewItem.field == "list_price", 0), (ReviewItem.field == "sqft", 1), else_=2,
+    ))
+    query = (
+        select(Property.id, place).join(ReviewItem, ReviewItem.property_id == Property.id)
+        .where(exportable(), ReviewItem.status == "open")
+        .group_by(Property.id).order_by(place, Property.id)
+    )
+    return [(id, number) for id, number in db.execute(query)]
+
+
+def home_of_item(db: Session, item_id: int) -> int | None:
+    query = select(Property.id).join(ReviewItem, ReviewItem.property_id == Property.id)
+    return db.scalar(query.where(ReviewItem.id == item_id, Property.active))
+
+
+def decide(db: Session, item_id: int, action: str, typed: dict[str, str], checked: bool) -> None:
+    """Save one decision in one transaction, or raise NotSaved and change nothing."""
+    try:
+        try:
+            decide_once(db, item_id, action, typed, checked)
+        except IntegrityError:
+            # Another home took this address at the same moment. Now it's saved,
+            # so a second try finds it and can say which home it is.
+            db.rollback()
+            decide_once(db, item_id, action, typed, checked)
+    except review.NotSaved:
+        db.rollback()
+        raise
+
+
+def decide_once(db: Session, item_id: int, action: str, typed: dict[str, str], checked: bool) -> None:
+    home, item = lock_home(db, item_id)
+    items = list(db.scalars(
+        select(ReviewItem).where(ReviewItem.property_id == home.id).order_by(ReviewItem.id)
+    ))
+    if item.status != "open":
+        raise review.NotSaved("Someone already decided this one, so nothing was changed.")
+    if any(other.status == "rejected" for other in items):
+        raise review.NotSaved("Someone already left this home out, so nothing was changed.")
+
+    others = [other for other in items if other.status == "open" and other is not item]
+    if action == "reject":
+        close(item, "rejected", None)
+        log(db, home, "home", "", "left out", f"Manager left this home out: {item.message}")
+    else:
+        others = change_values(db, home, item, others, action, typed, checked)
+    update_level(home, others)
+    db.commit()
+
+
+def change_values(db, home, item, others, action, typed, checked) -> list[ReviewItem]:
+    """Approve or edit. Returns the items that are still open afterwards."""
+    before = {name: getattr(home, name) for name in VALUE_COLUMNS}
+    if action == "approve":
+        status, new = "approved", review.approved_values(item, before)
+    elif action == "both_right":
+        status, new, checked = "edited", review.both_right_values(item, before), True
+    else:
+        status, new = "edited", review.typed_values(item, typed)
+
+    warnings = review.find_warnings(before, new)
+    # If "doesn't add up" is still open, it asks this same question next.
+    asked_next = status == "approved" and any(other.kind == "mismatch" for other in others)
+    if warnings and not checked and not asked_next:
+        raise review.NotSaved("Please check this before we save it.", warnings=warnings)
+    if match := find_same_home(db, home, new):
+        raise review.NotSaved("This would match a home you already have.", match=match)
+
+    came_from = dict(home.came_from)
+    reason = f"Manager {status}: {item.message}"
+    if warnings and checked:
+        reason += f". Checked by the manager: {'; '.join(warnings)}"
+    for name, value in new.items():
+        log(db, home, name, to_text(before[name]), to_text(value), reason)
+        setattr(home, name, value)
+        if value != before[name] or status == "edited":
+            came_from[name] = "manager"
+        if value is None:
+            came_from.pop(name, None)
+    home.came_from = came_from
+
+    decided = " and ".join(review.show_value(name, value) or "blank" for name, value in new.items())
+    close(item, status, decided)
+    settled = review.also_settled(item, others, status, {**before, **new})
+    for other in settled:
+        close(other, status, decided)
+        log(db, home, "review", "open", "settled", f"Answered by the same decision: {other.message}", "system")
+    db.flush()  # a clash with another home shows up here
+    return [other for other in others if other not in settled]
+
+
+def reopen(db: Session, item_id: int) -> None:
+    """Ask again. Changes only the item's status and the home's level, never the value."""
+    home, item = lock_home(db, item_id)
+    if item.status != "open":
+        log(db, home, "review", item.status, "open", f"Manager reopened: {item.message}")
+        item.status = "open"
+        db.flush()
+        open_items = select(ReviewItem).where(
+            ReviewItem.property_id == home.id, ReviewItem.status == "open",
+        )
+        update_level(home, list(db.scalars(open_items)))
+    db.commit()
+
+
+def lock_home(db: Session, item_id: int) -> tuple[Property, ReviewItem]:
+    """Make other decisions on this home wait, so its level is never worked out
+    from items someone else is changing. Writing a row locks it on both databases."""
+    home_id = home_of_item(db, item_id)
+    db.execute(update(Property).where(Property.id == home_id).values(level=Property.level))
+    fresh = {"populate_existing": True}
+    return db.get_one(Property, home_id, **fresh), db.get_one(ReviewItem, item_id, **fresh)
+
+
+def find_same_home(db: Session, home: Property, new: dict) -> Property | None:
+    """The other accepted home this one would become, if any."""
+    before = [home.unit, home.city, home.state]
+    unit, city, state = after = [new.get(name, getattr(home, name)) for name in review.IDENTITY]
+    if after == before or not city or not state:
+        return None
+    return db.scalar(select(Property).where(
+        Property.active, Property.id != home.id, Property.address == home.address,
+        Property.unit == unit, Property.city == city, Property.state == state,
+    ))
+
+
+def update_level(home: Property, open_items: list[ReviewItem]) -> None:
+    # The pipeline's own rule, so there's only one place that defines levels.
+    home.level = level(Home(values={}, rows=[], came_from={}, problems=open_items))
+
+
+def close(item: ReviewItem, status: str, decided: str | None) -> None:
+    item.status, item.decided_value, item.decided_at = status, decided, now()
+
+
+def log(db: Session, home: Property, field: str, old: str, new: str, reason: str, who="manager") -> None:
+    db.add(AuditLog(
+        import_id=home.import_id, property_id=home.id, record_id="",
+        field=field, old=old, new=new, reason=reason, who=who,
+    ))
+
+
+def to_text(value) -> str:
+    return "" if value is None else str(value)

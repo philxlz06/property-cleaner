@@ -10,11 +10,20 @@
     .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
     .numbers article { margin: 0; text-align: center; }
     .numbers strong { display: block; font-size: 2.5rem; line-height: 1.2; }
-    .scroll { overflow-x: auto; overflow-wrap: normal; }
+    .scroll { overflow-x: auto; overflow-wrap: normal; margin-bottom: 1rem; }
+    .menu { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.25rem 1.25rem; padding: 1rem 0; }
+    .question { border-top: 1px solid var(--pico-muted-border-color); padding-top: 1rem; }
+    .question button { margin-bottom: 0.5rem; }
+    .as-arrived td { white-space: pre-wrap; min-width: 8rem; }
   </style>
 </head>
 <body>
   <main class="container">
+    <nav class="menu" aria-label="Main">
+      <a href="/">Imports</a>
+      <a href="/review">Review{% if need_decision %} ({{ "{:,}".format(need_decision) }} need a decision){% endif %}</a>
+      <a href="/homes">Homes</a>
+    </nav>
     {% block content %}{% endblock %}
   </main>
 </body>

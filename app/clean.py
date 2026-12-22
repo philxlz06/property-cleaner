@@ -168,7 +168,7 @@ def clean_row(raw: dict, date_order: dict[tuple[str, str], str]) -> tuple[dict, 
         row[field] = new
         if old.strip() and new in (None, ""):
             changes.append(Change(record_id, field, old, "", "Could not be read"))
-        elif old != str(new if new is not None else ""):
+        elif old.strip() and old != str(new):
             changes.append(Change(record_id, field, old, str(new), reason))
 
     row["record_id"] = record_id

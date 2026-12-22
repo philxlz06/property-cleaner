@@ -1,0 +1,81 @@
+{% macro title(home) -%}
+{{ home.address }}{% if home.unit %}, Unit {{ home.unit }}{% endif %}, {{ home.city or "city unknown" }}, {{ home.state or "state unknown" }}
+{%- endmacro %}
+
+{% macro pager(page, pages, query="") %}
+{% if pages > 1 %}
+<p>
+  {% if page > 1 %}<a href="?page={{ page - 1 }}{{ query }}">Previous</a> · {% endif %}
+  Page {{ page }} of {{ "{:,}".format(pages) }}
+  {% if page < pages %} · <a href="?page={{ page + 1 }}{{ query }}">Next</a>{% endif %}
+</p>
+{% endif %}
+{% endmacro %}
+
+{# What every source said about this question, as it arrived. #}
+{% macro what_sources_said(card, item) %}
+{% set columns = ["address"] if item.field == "unit" else fields_of(item) %}
+<div class="scroll">
+  <table>
+    <thead><tr><th>Source</th>{% for name in columns %}<th>{{ names[name] }}</th>{% endfor %}<th>Listed</th><th>Row</th></tr></thead>
+    <tbody>
+      {% for row in card.rows %}
+      <tr>
+        <td>{{ row.source or "No source given" }}</td>
+        {% for name in columns %}<td>{{ (row.raw.get(name) or "").strip() or "(blank)" }}</td>{% endfor %}
+        <td>{{ show_value("listed_date", card.listed[row.record_id]) or "(unknown)" }}</td>
+        <td>{{ row.record_id }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{# One question with its buttons. After a refused try, "problem" says why and "typed" has what was entered. #}
+{% macro question(card, item, problem=None, typed=None) %}
+{% set home = card.home %}
+<section class="question">
+  <p><strong>{{ item.message }}</strong></p>
+  {{ what_sources_said(card, item) }}
+  {% if approve_label(item) %}
+  <form action="/review/{{ item.id }}" method="post">
+    <button type="submit" name="action" value="approve">{{ approve_label(item) }}</button>
+  </form>
+  {% endif %}
+  {% if item.kind == "mismatch" and home.list_price is not none and home.sqft is not none %}
+  <form action="/review/{{ item.id }}" method="post">
+    <button type="submit" name="action" value="both_right" class="secondary">Both are right: {{ show_value("list_price", home.list_price) }} and {{ show_value("sqft", home.sqft) }} sqft</button>
+  </form>
+  {% endif %}
+  <form action="/review/{{ item.id }}" method="post">
+    {% for name in fields_of(item) %}
+    {% set box = "sqft" if loop.index == 2 else "value" %}
+    <label>
+      {{ names[name] }}
+      <input type="text" name="{{ box }}" value="{{ typed[box] if typed else (home[name] if home[name] is not none else '') }}" autocomplete="off">
+    </label>
+    {% endfor %}
+    {% if item.kind == "mismatch" %}<small>Leave one box empty if you don't know it.</small>{% endif %}
+    {% if item.field == "unit" %}<small>Leave it empty if this home has no unit.</small>{% endif %}
+    {% if problem and problem.warnings %}
+    <label><input type="checkbox" name="checked" value="{{ typed.value }}|{{ typed.sqft }}"> I checked, this is right</label>
+    {% endif %}
+    <button type="submit" name="action" value="edit" class="secondary">Save what I typed</button>
+  </form>
+  <form action="/review/{{ item.id }}" method="post">
+    <button type="submit" name="action" value="reject" class="secondary outline">Leave this home out</button>
+  </form>
+</section>
+{% endmacro %}
+
+{% macro home_card(card) %}
+<article id="home-{{ card.home.id }}">
+  <h3><a href="/homes/{{ card.home.id }}">{{ title(card.home) }}</a></h3>
+  {% for item in card.open_items if item.level == "must decide" %}{{ question(card, item) }}{% endfor %}
+  {% for item in card.open_items if item.level != "must decide" %}
+  {% if loop.first and card.home.level == "must decide" %}<p class="question"><small>Optional: fill these in if you know them.</small></p>{% endif %}
+  {{ question(card, item) }}
+  {% endfor %}
+</article>
+{% endmacro %}

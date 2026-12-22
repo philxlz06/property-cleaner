@@ -25,6 +25,7 @@
 {% include "downloads.html" %}
 
 <h2>Past imports</h2>
+{% if imports %}<p>Numbers are from when each file was uploaded.</p>{% endif %}
 {% for item in imports %}
 <article>
   <a href="/imports/{{ item.id }}"><strong>{{ item.filename }}</strong></a><br>

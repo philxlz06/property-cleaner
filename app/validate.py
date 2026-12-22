@@ -56,7 +56,7 @@ CHECKED_FIELDS = {
 class Problem:
     record_id: str  # which row it came from, or "" for the whole home
     field: str
-    kind: str     # "missing", "impossible" or "conflict"
+    kind: str     # "missing", "impossible", "conflict" or "mismatch"
     level: str    # SET_ASIDE, MUST_DECIDE or INCOMPLETE
     message: str  # plain words, shown to the manager
 
@@ -134,7 +134,7 @@ def check_home(home: dict, row_problems: list[Problem]) -> list[Problem]:
         low, high = PRICE_PER_SQFT
         if not low <= price / sqft <= high:
             message = f"${price:,} for {sqft:,} sqft doesn't add up. One of them is probably wrong"
-            problems.append(Problem("", "list_price", "impossible", MUST_DECIDE, message))
+            problems.append(Problem("", "list_price", "mismatch", MUST_DECIDE, message))
     return problems
 
 

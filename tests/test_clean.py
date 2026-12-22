@@ -114,3 +114,9 @@ def test_row_records_what_changed():
         ("R0005", "city", "atlanta", "Atlanta"),
         ("R0005", "list_price", "$144,000.0", "144000"),
     ]
+
+
+def test_cell_with_only_spaces_is_blank_not_a_change():
+    row, changes = clean_row({"record_id": "R1", "beds": "   ", "listed_date": " "}, {})
+    assert row["beds"] is None
+    assert changes == []

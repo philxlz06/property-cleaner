@@ -1,52 +1,13 @@
 """The upload flow, tested through the website with a temporary database."""
-import csv
-import io
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import event, select
 
 from app import store
-from app.main import app, show_time
+from app.main import show_time
 from app.models import AuditLog, Import, Property, RawRecord, ReviewItem
-
-SAMPLE = (Path(__file__).parent.parent / "data" / "messy-properties.csv").read_bytes()
-HEADER = "record_id,address,city,state,zip,beds,baths,sqft,list_price,source\n"
-OAK = "A1,1 Oak St,Dallas,TX,75201,4,1.5,1500,200000,Partner Feed\n"
-ELM = "A2,2 Elm St,Dallas,TX,75201,3,2,1400,190000,Partner Feed\n"
-
-
-@pytest.fixture
-def engine(tmp_path):
-    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
-    yield engine
-    engine.dispose()
-
-
-@pytest.fixture
-def client(engine, monkeypatch):
-    monkeypatch.setattr("app.main.engine", engine)  # never local.db or DATABASE_URL
-    with TestClient(app) as client:
-        yield client
-
-
-@pytest.fixture
-def db(client, engine):
-    with Session(engine) as session:
-        yield session
-
-
-def upload(client, data, name="homes.csv"):
-    data = data.encode() if isinstance(data, str) else data
-    return client.post("/imports", files={"file": (name, data, "text/csv")})
-
-
-def count(db, table, *where):
-    db.rollback()  # see what the website saved since the last look
-    return db.scalar(select(func.count()).select_from(table).where(*where))
+from tests.helpers import ELM, HEADER, OAK, SAMPLE, count, download, upload
 
 
 def test_upload_shows_a_preview(client, db):
@@ -125,6 +86,12 @@ def test_file_over_5_mb_is_refused(client, db):
     assert page.status_code == 413
     assert "over 5 MB" in page.text
     assert count(db, Import) == 0
+
+
+def test_price_that_does_not_fit_the_sqft_has_a_plain_label(client):
+    page = upload(client, HEADER + OAK.replace("1500,200000", "2470,14400"))
+    assert "Price and square footage don&#39;t add up" in page.text
+    assert "mismatch" not in page.text
 
 
 def test_failed_save_leaves_nothing_behind(client, db, monkeypatch):
@@ -263,12 +230,6 @@ def test_accept_tries_again_when_another_import_wins_the_race(client, db, monkey
     assert len(calls) == 2
     assert count(db, Property, Property.active) == 2
     assert count(db, AuditLog, AuditLog.who == "manager") == 2
-
-
-def download(client, name):
-    page = client.get(f"/download/{name}")
-    assert page.status_code == 200
-    return list(csv.DictReader(io.StringIO(page.content.decode("utf-8-sig"))))
 
 
 def test_downloads_of_the_sample_file(client):

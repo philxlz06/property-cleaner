@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "macros.html" import title %}
+{% set home = card.home %}
+{% block title %}{{ home.address }}{% endblock %}
+{% block content %}
+<h1>{{ title(home) }}</h1>
+<p>{{ "H%04d"|format(home.id) }} · <strong>{{ levels["left out" if card.left_out else home.level] }}</strong> ·
+  <a href="/imports/{{ home.import_id }}">See the import it came from</a></p>
+
+{% if card.open_items or card.closed_items %}
+<h2>Questions about this home</h2>
+{% for item in card.open_items %}
+<article>{{ item.message }}<br>
+  {% if card.left_out %}Not decided. This home is left out.{% else %}<a href="{{ queue_link }}">Answer this</a>{% endif %}</article>
+{% endfor %}
+{% for item in card.closed_items %}
+<article>
+  <p>{{ item.message }}<br>
+    <strong>{% if item.status == "rejected" %}You left this home out{% else %}Decided: {{ item.decided_value or "blank" }}{% endif %}</strong>
+    on {{ item.decided_at|show_time }}</p>
+  <form action="/review/{{ item.id }}/reopen" method="post"><button type="submit" class="secondary outline">Reopen this question</button></form>
+</article>
+{% endfor %}
+{% endif %}
+
+<h2>What we have now</h2>
+<div class="scroll">
+  <table>
+    <thead><tr><th>Detail</th><th>Value</th><th>From</th></tr></thead>
+    <tbody>
+      {% for name in columns %}
+      {% set record = home.came_from.get(name) %}
+      <tr>
+        <td>{{ names[name] }}</td>
+        <td>{{ show_value(name, home[name]) or "(blank)" }}{% if name in undecided %}<br><small>Not decided yet</small>{% endif %}</td>
+        <td>{% if record == "manager" %}Entered by manager
+          {%- elif record %}{{ sources.get(record) or "No source given" }} ({{ record }})
+          {%- elif not show_value(name, home[name]) %}
+          {%- elif name == "first_listed_date" %}The oldest listed date
+          {%- else %}Every row{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Listed dates</h2>
+<div class="scroll">
+  <table>
+    <thead><tr><th>Source</th><th>Listed</th><th>Days since then</th><th>Days listed, from the source</th></tr></thead>
+    <tbody>
+      {% for row in card.rows %}
+      {% set day = days[row.record_id] %}
+      <tr>
+        <td>{{ row.source or "No source given" }} ({{ row.record_id }})</td>
+        <td>{{ show_value("listed_date", card.listed[row.record_id]) or "(unknown)" }}</td>
+        <td>{{ "{:,}".format(day.since) if day.since is not none }}</td>
+        <td>{{ row.raw.get("days_listed") or "(blank)" }}{% if day.note %}<br><small>{{ day.note }}</small>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Original rows</h2>
+<p>The values exactly as they arrived.</p>
+<div class="scroll">
+  <table class="as-arrived">
+    <thead><tr><th>Column</th>{% for row in card.rows %}<th>{{ row.record_id }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for column in card.rows[0].raw %}
+      <tr><th>{{ names.get(column) or column or "(no name)" }}</th>{% for row in card.rows %}<td>{{ row.raw.get(column, "") }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>History</h2>
+<div class="scroll">
+  <table>
+    <thead><tr><th>What</th><th>From</th><th>To</th><th>Why</th><th>Who</th><th>When</th></tr></thead>
+    <tbody>
+      {% for line in history %}
+      <tr>
+        <td>{{ names.get(line.field, line.field) }}{% if line.record_id %} ({{ line.record_id }}){% endif %}</td>
+        <td>{{ line.old or "(blank)" }}</td><td>{{ line.new or "(blank)" }}</td>
+        <td>{{ line.reason }}</td><td>{{ "Manager" if line.who == "manager" else "The app" }}</td>
+        <td>{{ line.created_at|show_time }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

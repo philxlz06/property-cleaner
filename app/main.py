@@ -3,18 +3,25 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request, UploadFile
+from fastapi import Depends, FastAPI, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import export, pipeline, store
+from app import export, pipeline, review, store
 from app.db import engine
-from app.models import ACCEPTED, PREVIEW, Base
+from app.models import PREVIEW, Base
+from app.clean import clean_number
 from app.read_csv import BadFile, read_csv
+from app.validate import INCOMPLETE, MUST_DECIDE
 
 MAX_FILE_MB = 5
+PAGE_SIZE = 50  # homes on one page
+LEVELS = {
+    pipeline.GOOD: "Ready", INCOMPLETE: "Ready, with a warning", MUST_DECIDE: "Needs a decision",
+    "left out": "Left out",
+}
 KINDS = {
     "conflict": "sources disagree", "impossible": "can't be right", "typo": "possible typo",
 }
@@ -46,20 +53,32 @@ def show_time(moment: datetime) -> str:
 
 def plain_problem(name: str) -> str:
     """'Price: conflict' -> 'Price: sources disagree'"""
+    if name.endswith(": mismatch"):
+        return "Price and square footage don't add up"
     field, _, kind = name.partition(": ")
     return f"{field}: {KINDS.get(kind, kind)}" if kind else name
 
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters.update(show_time=show_time, plain_problem=plain_problem)
+templates.env.globals.update(
+    show_value=review.show_value, fields_of=review.fields_of, approve_label=review.approve_label,
+    names=review.NAMES, levels=LEVELS,
+)
+
+
+def render(request: Request, db: Session, template: str, status_code=200, **page):
+    """Every page has the menu, which shows how many homes need a decision."""
+    counts = store.count_downloads(db)
+    page = {"downloads": counts, "need_decision": counts["all"] - counts["ready"], **page}
+    return templates.TemplateResponse(request, template, page, status_code=status_code)
 
 
 def home_page(request: Request, db: Session, status_code=200, **message):
-    page = {
-        "imports": store.list_imports(db), "max_mb": MAX_FILE_MB,
-        "downloads": store.count_downloads(db), **message,
-    }
-    return templates.TemplateResponse(request, "index.html", page, status_code=status_code)
+    return render(
+        request, db, "index.html", status_code,
+        imports=store.list_imports(db), max_mb=MAX_FILE_MB, **message,
+    )
 
 
 @app.get("/")
@@ -96,9 +115,7 @@ def show_import(request: Request, db: Db, import_id: int):
     if item.status == PREVIEW:
         page["already"] = store.find_accepted(db, item.file_hash)
         page["matches"] = len(store.find_matches(db, import_id))
-    if item.status == ACCEPTED:
-        page["downloads"] = store.count_downloads(db)
-    return templates.TemplateResponse(request, "import.html", page)
+    return render(request, db, "import.html", **page)
 
 
 @app.post("/imports/{import_id}/accept")
@@ -111,6 +128,103 @@ def accept(db: Db, import_id: int):
 def discard(db: Db, import_id: int):
     store.discard_import(db, import_id)
     return RedirectResponse(f"/imports/{import_id}", status_code=303)
+
+
+@app.get("/review")
+def review_queue(request: Request, db: Db, page: int = 1):
+    order = store.queue_order(db)
+    pages = max(1, -(-len(order) // PAGE_SIZE))
+    page = min(max(page, 1), pages)
+    shown = order[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
+    optional = {id for id, place in shown if review.is_optional(place)}
+    cards = store.load_cards(db, [id for id, _ in shown])
+    return render(
+        request, db, "review.html", page=page, pages=pages,
+        needed=[card for card in cards if card.home.id not in optional],
+        optional=[card for card in cards if card.home.id in optional],
+        optional_total=sum(review.is_optional(place) for _, place in order),
+    )
+
+
+@app.post("/review/{item_id}")
+def decide(
+    request: Request, db: Db, item_id: int, action: Annotated[str, Form()],
+    value: Annotated[str, Form()] = "", sqft: Annotated[str, Form()] = "",
+    checked: Annotated[str, Form()] = "",
+):
+    home_id = store.home_of_item(db, item_id)
+    if not home_id or action not in ("approve", "edit", "both_right", "reject"):
+        return message_page(request, db, "We couldn't find that question.")
+    before = store.queue_order(db)
+    typed = {"value": value, "sqft": sqft}
+    try:
+        # The tick only counts for the values it was shown with.
+        store.decide(db, item_id, action, typed, checked == f"{value}|{sqft}")
+    except review.NotSaved as problem:
+        card = store.get_card(db, home_id)
+        if action == "approve":  # show the suggestion in the box, ready to confirm
+            item = next(i for i in card.open_items + card.closed_items if i.id == item_id)
+            typed = {"value": item.suggested_value or "", "sqft": ""}
+        return render(
+            request, db, "not_saved.html", 409, card=card, item_id=item_id, problem=problem,
+            typed=typed,
+        )
+    after = store.queue_order(db)
+    return RedirectResponse(queue_place(after, review.next_home(before, after, home_id)), 303)
+
+
+def queue_place(order: list[tuple[int, int]], home_id: int | None) -> str:
+    ids = [id for id, _ in order]
+    if home_id not in ids:
+        return "/review"
+    page = ids.index(home_id) // PAGE_SIZE + 1
+    return f"/review?page={page}#home-{home_id}"
+
+
+@app.post("/review/{item_id}/reopen")
+def reopen(request: Request, db: Db, item_id: int):
+    home_id = store.home_of_item(db, item_id)
+    if not home_id:
+        return message_page(request, db, "We couldn't find that question.")
+    store.reopen(db, item_id)
+    return RedirectResponse(f"/homes/{home_id}", status_code=303)
+
+
+@app.get("/homes")
+def list_homes(request: Request, db: Db, address: str = "", level: str = "", page: int = 1):
+    level = level if level in LEVELS else ""
+    address, page = address.strip(), max(page, 1)
+    homes, total = store.search_homes(db, address, level, page, PAGE_SIZE)
+    return render(
+        request, db, "homes.html", homes=homes, total=total, address=address, level=level,
+        page=page, pages=max(1, -(-total // PAGE_SIZE)),
+    )
+
+
+@app.get("/homes/{home_id}")
+def show_home(request: Request, db: Db, home_id: int):
+    card = store.get_card(db, home_id)
+    if not card:
+        return message_page(request, db, "We couldn't find that home.")
+    uploaded = store.get_import(db, card.home.import_id).uploaded_at.date()
+    days = {
+        row.record_id: review.compare_days(
+            card.listed[row.record_id], clean_number(row.raw.get("days_listed")),
+            uploaded, datetime.now(UTC).date(),
+        )
+        for row in card.rows
+    }
+    return render(
+        request, db, "home.html", card=card, days=days, history=store.get_history(db, card.home),
+        columns=export.VALUE_COLUMNS,
+        undecided={f for i in card.open_items if i.level == MUST_DECIDE for f in review.fields_of(i)},
+        sources={row.record_id: row.source for row in card.rows},
+        queue_link=queue_place(store.queue_order(db), home_id),
+    )
+
+
+def message_page(request: Request, db: Session, message: str):
+    return render(request, db, "message.html", 404, message=message)
 
 
 @app.get("/download/ready")

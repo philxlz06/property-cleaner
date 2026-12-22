@@ -115,7 +115,7 @@ def test_problem_disappears_when_another_row_filled_the_gap():
 def test_price_and_sqft_that_do_not_fit_together():
     # $14,400 passes the price limit, but not for a 2,470 sqft house.
     [problem] = check_home({**GOOD, "list_price": 14400}, [])
-    assert problem.level == MUST_DECIDE
+    assert (problem.kind, problem.level) == ("mismatch", MUST_DECIDE)
 
 
 def test_city_typos_are_suggested_not_fixed():

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import question, title %}
+{% block title %}Not saved yet{% endblock %}
+{% block content %}
+<h1>Not saved yet</h1>
+<article role="alert">
+  <strong>{{ problem }}</strong>
+  {% if problem.warnings %}
+  <ul>{% for warning in problem.warnings %}<li>{{ warning }}.</li>{% endfor %}</ul>
+  <p>If it's correct, tick “I checked, this is right” below and save again.</p>
+  {% endif %}
+  {% if problem.match %}
+  <p>It's <a href="/homes/{{ problem.match.id }}">{{ title(problem.match) }}</a>.
+    We never combine homes for you. If they're the same home, we suggest leaving this one out.</p>
+  {% endif %}
+</article>
+<h2><a href="/homes/{{ card.home.id }}">{{ title(card.home) }}</a></h2>
+{% if not card.left_out %}
+{% for item in card.open_items if item.id == item_id %}{{ question(card, item, problem, typed) }}{% endfor %}
+{% endif %}
+<p><a href="/review">Back to the review queue</a></p>
+{% endblock %}
