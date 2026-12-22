@@ -32,6 +32,8 @@ LIMITS = {
 }
 MONEY = {"list_price", "arv_estimate", "repair_estimate", "rent_estimate_monthly"}
 PRICE_PER_SQFT = (20, 1_500)
+MAX_RENT_SHARE = 0.05  # monthly rent above 5% of the price is probably a yearly figure
+SMALLEST_LOT = 100     # sqft. 0 is fine (condos), but 0.25 is probably acres
 
 # field: (name people see, level if missing, level if impossible)
 CHECKED_FIELDS = {
@@ -65,11 +67,33 @@ def is_empty(value) -> bool:
     return value is None or value == ""  # 0 beds is a real answer, not empty
 
 
+def fits_sqft(price, sqft) -> bool:
+    low, high = PRICE_PER_SQFT
+    return low <= price / sqft <= high
+
+
+def is_believable_price(price, sqft) -> bool:
+    """Can we judge other values against this price?"""
+    low, high = LIMITS["list_price"]
+    if is_empty(price) or not low <= price <= high:
+        return False
+    return not sqft or fits_sqft(price, sqft)
+
+
 def why_impossible(field: str, row: dict, today: date) -> str | None:
     """Say why this value can't be true, or return None if it could be."""
     value = row.get(field)
     if is_empty(value):
         return None
+
+    if field == "lot_sqft" and 0 < value < SMALLEST_LOT:
+        return f"Lot size of {value:,} sqft is too small. It may be in acres"
+
+    # A wrong price would make a good rent look wrong, so a doubtful price proves nothing.
+    if field == "rent_estimate_monthly" and is_believable_price(row.get("list_price"), row.get("sqft")):
+        price = row["list_price"]
+        if value > price * MAX_RENT_SHARE:
+            return f"Rent estimate of ${value:,} a month is too high for a ${price:,} home"
 
     if field in LIMITS:
         low, high = LIMITS[field]
@@ -101,7 +125,7 @@ def check_row(row: dict, today: date) -> tuple[dict, list[Problem]]:
     row, problems = dict(row), []
     record_id = row.get("record_id", "")
 
-    if not re.match(r"\d+\w* \w", row.get("address") or ""):
+    if not re.match(r"\d[\w/-]* \w", row.get("address") or ""):
         message = "No street address, so we can't tell which home this is"
         problems.append(Problem(record_id, "address", "missing", SET_ASIDE, message))
 
@@ -130,11 +154,9 @@ def check_home(home: dict, row_problems: list[Problem]) -> list[Problem]:
             problems += found[:1]
 
     price, sqft = home.get("list_price"), home.get("sqft")
-    if price and sqft:
-        low, high = PRICE_PER_SQFT
-        if not low <= price / sqft <= high:
-            message = f"${price:,} for {sqft:,} sqft doesn't add up. One of them is probably wrong"
-            problems.append(Problem("", "list_price", "mismatch", MUST_DECIDE, message))
+    if price and sqft and not fits_sqft(price, sqft):
+        message = f"${price:,} for {sqft:,} sqft doesn't add up. One of them is probably wrong"
+        problems.append(Problem("", "list_price", "mismatch", MUST_DECIDE, message))
     return problems
 
 

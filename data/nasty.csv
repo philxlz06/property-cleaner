@@ -1,0 +1,62 @@
+record_id,id,address,city,state,zip,property_type,beds,baths,sqft,year_built,lot_sqft,list_price,arv_estimate,repair_estimate,rent_estimate_monthly,days_listed,status,source,listed_date
+R1001,40,1535 Ondrell Ave,Kansas City,KS,66102,single-family,2,1,980,1946,6100,92000,141000,26000,1050,27,Active,agent spreadsheet,11/18/2026
+R1002,A-28-1187,8106 N Osprey Glen Ave,Tampa,FL,33604,SINGLE FAMILY,3,2,1344,1958,7405,299000,,,,54,Active,county_records,2026-10-22
+R1003,PF-20322,158 Gannet Hill Ave,Providence,RI,02908,Single Family,3,1.1,1410,1940,4800,334000,389000,24000,2300,112,Active,Partner Feed,25/08/2026
+R1004,PF-20484,3904 Prairie Lantern Dr,Fargo,ND,58103,Single Family,4,2,1890,1988,8200,287000,305000,8000,1750,75,Active,Partner Feed,01/10/2026
+,,812 Brindle Street #A,columbus,OH,43206,Townhouse,2,1,940,1955,,164900,198000,14000,1300,43,Active,manual entry,"Nov 2, 2026"
+R1006,9103,519 Royal Shale Ave,CaÃ±on City,CO,81212,SFR,2,1,1010,1961,7000,238000,269000,14000,1450,103,Active,LEGACY,20260903
+R1004,PF-20484,3904 Prairie Lantern Dr,Fargo,ND,58103,Single Family,4,2,1890,1988,8200,287000,305000,8000,1750,75,Active,Partner Feed,01/10/2026
+R1008,,"77 Quillfeather St, Hartford, CT 06106",,,,house,3,1.5,1370,1937,4600,239000,295000,33000,2000,48,Active,manual entry,"Oct 28, 2026"
+R1009,8903,8417 Pellbrook Ave,QUEENS,NY,11435,SFR,3,2,1500,1935,2400,689000,785000,52000,3500,139,Active,LEGACY,20260729
+R1010,25,5521 Marrowind Ave NW,Seattle,WA,98107,single-family,3,2,1580,1926,5000,865000,960000,70000,=3100*1.05,92,Active,agent spreadsheet,9/14/2026
+R1011,12,1900 Corvane Bay Dr Apt 1204,Miami,FL,33132,condo,2,2,1105,2006,0,545000,570000,9000,3600,152,Active,agent spreadsheet,7/16/2026
+R1012,26,266 Pomfrey St,Newark,NJ,7104,single-family,3,1.5,1320,1931,2500,312000,395000,41000,2500,89,Active,agent spreadsheet,9/17/2026
+R1013,39,3642 Greer Hollow Ave,Louisville,KY,40211,single-family,3,2,1190,1938,4700,214000,219000,0,1500,36,Active - call b4 showing,agent spreadsheet,11/9/2026
+R1014,9120,704 Cholla Wren St,Las Vegas,NM,87701,SFR,3,1,1230,1951,8000,148000,179000,18000,1100,175,Active,LEGACY,20260623
+R1015,PF-20640,5108 Harrow Finch Dr,Charlotte,NC,28208,Single Family,4,3,2380,2027,6000,459000,459000,0,2600,0,Coming Soon,Partner Feed,11/01/2027
+R1016,13,1900 Corvane Bay Dr Apt 1402,Miami,FL,33132,condo,0,1,520,2006,,329000,340000,4000,2400,49,Active,agent spreadsheet,10/27/2026
+R1017,041-0366,3642 Greer Hollow Ave,Louisville,KY,40211,SINGLE FAMILY,2,1,1190,1938,4700,98000,,,,41,Sold,county_records,2025-11-03
+R1018,PF-20502,1247 S 900 E,Salt Lake City,UT,84105,Single Family,3,2,1640,1919,5200,564000,640000,45000,2600,67,Active,Partner Feed,09/10/2026
+R1019,0614-00-0039,266 Pomfrey St,Newark,NJ,07104,SINGLE FAMILY,3,1.5,1320,1931,2500,312000,,,,89,Active,county_records,2026-09-17
+R1020,0318-22,2209 Haverstock Dr,Tulsa,OK,74112,SINGLE FAMILY,3,1,1165,1953,7800,146000,,,,85,Active,county_records,2026-09-21
+R1021,PF-20491,49 Tessaly St,Boston,MA,02124-3317,Multi-Family,9,3,3450,1910,3600,1095000,1240000,85000,8700,71,Active,Partner Feed,05/10/2026
+R1022,PF-20547,6813 Dustmere Ct,Las Vegas,Nevada,89108,Single Family,4,2.5,1985,1996,5600,418000,449000,15000,2350,56,Active,Partner Feed,20/10/2026
+R1023,27,2719 Ashlawn Mews,Richmond,VA,23223,townhome,3,2.5,1720,1092,2100,342000,410000,47000,2200,82,Active,agent spreadsheet,9/24/2026
+R1024,8841,"1900 Corvane Bay Dr
+#1204",Miami,FL,33132,CONDO,2,2,1105,2006,,545000,570000,9000,3600,152,ACTIVE,LEGACY,20260716
+R1025,28,1022 Kettlebrook Ave,Nevada,IA,50201,single-family,3,2,1560,1978,9800,229000,251000,11000,1500,78,Active,agent spreadsheet,9/28/2026
+R1026,,4610 Bramsey St,Omaha,NE,68104,house,3,2,1390,1950,0.25,212000,245000,17000,1550,32,Active,manual entry,"Nov 13, 2026"
+R1027,PF-20588,210 Oakhollow Ln,Springfield,MA,01109,Single Family,3,1,1210,1959,7500,249900,289000,15000,1950,39,Active,Partner Feed,06/11/2026
+R1028,31,812 Brindle St Unit A,Columbus,OH,43206,townhome,2,1,940,1955,,164900,198000,14000,1300,43,Active,agent spreadsheet,11/2/2026
+R1029,9088,2209 Haverstcok Dr,Tulsa,OK,74112,SFR,3,1,1165,1953,7800,146000,184000,-15000,1200,85,Active,LEGACY,20260921
+R1030,PF-20091,1126 Scoria St,Pittsburgh,PA,15210,Single Family,3,1,1260,1929,2800,$142K,189000,31000,1250,256,Active,Partner Feed,03/04/2026
+R1031,PF-20418,4127 East Larkmoor Avenue,Phoenix,AZ,85016,Single Family,3,2,1480,1962,7200,389000,455000,32000,2250,84,Active,Partner Feed,22/09/2026
+R1032,9,4127 W Larkmoor Ave,Phoenix,AZ,85031,single-family,3,2,"1,395",1968,6900,304000,352000,21000,1900,62,Active,agent spreadsheet,10/14/2026
+R1033,PF-20533,3318 Tarnwick Rd,Cleveland,OH,44109,Single Family,3,1,1150,1924,4300,89900,138000,27000,1150,61,Active,Partner Feed,15/10/2026
+record_id,id,address,city,state,zip,property_type,beds,baths,sqft,year_built,lot_sqft,list_price,arv_estimate,repair_estimate,rent_estimate_monthly,days_listed,status,source,listed_date
+R1034,118-42-0071,4127 E Larkmoor Ave,Phoenix,AZ,85016,SINGLE FAMILY,3,2,1480,1962,7200,389000,,,,84,Active,county_records,2026-09-22
+R1035,PF-20307,6140 S Vantor Ave Unit 2,Chicago,IL,60637,Condo,2,1,875,1927,,118000,149000,16000,1400,118,Active,Partner Feed,19/08/2026
+R1036,,67 Lobsterback Rd,Portland,,4103,house,3,1.5,1530,1964,9100,449000,499000,26000,2700,60,Active,manual entry,"Oct 16, 2026"
+R1037,09771-0023,84-17 Pellbrook Ave,Jamaica,NY,11435,SINGLE FAMILY,3,2,1500,1935,2400,689000,,,,139,Active,county_records,2026-07-29
+R1038,4.10E+11,4127 E LARKMOOR AVE.,PHOENIX,AZ,85016,SFR,3,2,1480,1962,7200,"$389,000.00",455000,32000,2250,84,Active,LEGACY,46287
+R1026,37,2275 S Yarrowby St,Denver,CO,80219,single-family,3,2,1275,1956,6300,415000,472000,28000,26400,46,Active,agent spreadsheet,10/30/2026
+R1040,22,3318 Tarnwick Rd,Cleveland,OH,44109,single-family,3,1,1150,1924,4300,94900,138000,27000,1150,12,Active,agent spreadsheet,10/15/2026
+R1041,,812 Brindle St Unit B,Columbus,OH,43206,Townhouse,2,1,940,1955,,164,900,198000,14000,1300,43,Active,manual entry,"Nov 2, 2026"
+R1042,072-0413,158 Gannet Hill Ave,Providence,RI,02908,SINGLE FAMILY,3,1.5,1410,1940,4800,334000,,,,112,Active,county_records,2026-08-25
+R1043,18,1408 Fernlock Ct,Boise,ID,83704,single-family,3,2,1615,2021,5400,429900,440000,2000,2200,29,Active,agent spreadsheet,11/16/2026
+R1044,17,3318 Tarnwick,Cleveland,OH,,SFR,3,1,~1100,1924,4300,,N/A,,TBD,,,LEGACY,
+R1045,,123 Test St,Testville,ZZ,00000,test,1,1,1,1111,1,999999999,1,1,1,0,test,manual entry,asdf
+R1046,PF-20288,1713 Dunmarrow Ave,Baltimore,MD,21218,Townhouse,3,1.5,1450,1920,1300,245000,210000,30000,1800,,Active,Partner Feed,07/08/2026
+R1047,44,210 Oakhollow Ln,Springfield,IL,62703,single-family,3,1,1210,1959,7500,124900,155000,15000,1150,7,Active,agent spreadsheet,12/8/2025
+R1048,9077,1318 Pinnock Way SW,Birmingham,AL,35211,SFR,3,1,6500,1957,1150,84900,132000,29000,1050,91,Active,LEGACY,20260915
+R1049,17,1406 Fernlock Ct,Boise,ID,83704,single-family,3,2,1615,2021,5400,429900,440000,2000,2200,29,Active,agent spreadsheet,11/16/2026
+R1050,PF-20466,6140 S Vantor Ave Unit 3,Chicago,IL,60637,Condo,2,1,875,1927,,121500,149000,12000,1400,76,Active,Partner Feed,30/09/2026
+R1051,,6140 S Vantor Ave,Chicago,IL,60637,Condo,2,1,875,1927,,119000,149000,,1400,,Active,manual entry,
+R1052,E000-0719,2719 Ashlawn Mews,Richmond,VA,23223,TOWNHOUSE,3,2.5,1720,1902,2100,342000,,,,82,Active,county_records,2026-09-24
+R1053,35,8106 N Osprey Glen Ave,Tampa,FL,33604,single-family,3,2,"1,890 sq ft",1958,0.17 ac,299000,365000,34000,2150,54,Active,agent spreadsheet,10/22/2026
+R1054,PF-20601,2947 N Corrigan Pl,Milwaukee,WI,53206,Single Family,4,1,1420,1912,3600,1,96000,38000,1150,21,Auction,Partner Feed,24/11/2026
+R1055,24,5521 1/2 Marrowind Ave NW,Seattle,WA,98107,single-family,1,1,610,2019,,415000,430000,3000,1950,92,Active,agent spreadsheet,9/14/2026
+R1056,PF-20518,418 St Brannoc St,St. Paul,MN,55106,Single Family,3,1.5,1350,1922,5100,254000,299000,22000,1850,63,Pending,Partner Feed,13/10/2026
+R1057,049-1-118,31 Millrace Ln,Burlington,VT,05401,SINGLE FAMILY,4,2,2260,1798,10400,598000,,,,119,Active,county_records,2026-08-18
+R1058,33,418 Saint Brannoc Street ,Saint Paul,MN,55106,single-family,3,1.5,1350,1922,5100,254000,299000,22000,1850,63,Under Contract,agent spreadsheet,10/13/2026
+R1059,22-064418,18290 Stavely St,Detroit,MI,48219,SINGLE FAMILY,3,1,1080,1948,4400,18500,,,,215,Active,county_records,2026-05-14

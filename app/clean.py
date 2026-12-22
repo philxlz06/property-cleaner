@@ -5,7 +5,7 @@ Nothing here decides if a value is believable. That is validate.py's job.
 import re
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from app.states import STATE_NAMES
 
@@ -25,6 +25,13 @@ SOURCES = {
     "county records": "County Records", "partner feed": "Partner Feed",
     "agent spreadsheet": "Agent Spreadsheet", "legacy": "Legacy System",
     "legacy system": "Legacy System", "manual entry": "Manual Entry",
+}
+PROPERTY_TYPES = {
+    "single family": "Single Family", "single family home": "Single Family",
+    "sfr": "Single Family", "sfh": "Single Family", "house": "Single Family",
+    "townhouse": "Townhouse", "townhome": "Townhouse", "town house": "Townhouse",
+    "condo": "Condo", "condominium": "Condo",
+    "multi family": "Multi-Family", "multifamily": "Multi-Family",
 }
 NUMBER_FIELDS = [
     "beds", "baths", "sqft", "year_built", "lot_sqft", "list_price",
@@ -111,6 +118,11 @@ def clean_source(text) -> str:
     return SOURCES.get(name, name.title())
 
 
+def clean_type(text) -> str:
+    name = squish(squish(text).replace("-", " ").replace("_", " ")).lower()
+    return PROPERTY_TYPES.get(name, squish(text).title())
+
+
 def learn_date_order(rows) -> dict[tuple[str, str], str]:
     """Work out if 03/04/2026 means March 4 or April 3, using the file itself.
 
@@ -141,6 +153,11 @@ def clean_date(text, order: dict[tuple[str, str], str], source: str = "") -> dat
     try:
         if match := re.fullmatch(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", text):
             return date(int(match[1]), int(match[2]), int(match[3]))
+        if re.fullmatch(r"\d{8}", text):  # 20260903
+            return datetime.strptime(text, "%Y%m%d").date()
+        if re.fullmatch(r"[A-Za-z]{3,9}\.? \d{1,2},? \d{4}", text):  # Nov 2, 2026
+            month, day, year = text.replace(",", "").replace(".", "").split()
+            return datetime.strptime(f"{month[:3]} {day} {year}", "%b %d %Y").date()
         if match := re.fullmatch(r"(\d{1,2})([-/])(\d{1,2})\2(\d{4})", text):
             first, second, year = int(match[1]), int(match[3]), int(match[4])
             if first > 12 or first == second:
@@ -179,7 +196,7 @@ def clean_row(raw: dict, date_order: dict[tuple[str, str], str]) -> tuple[dict, 
     save("city", clean_city(raw.get("city")), "Standardized city name")
     save("state", clean_state(raw.get("state")), "Standardized state")
     save("zip", clean_zip(raw.get("zip")), "Shortened ZIP to 5 digits")
-    save("property_type", squish(raw.get("property_type")).title(), "Standardized type")
+    save("property_type", clean_type(raw.get("property_type")), "Standardized type")
     save("status", squish(raw.get("status")).title(), "Standardized status")
     save("source", clean_source(raw.get("source")), "Standardized source name")
     for field in NUMBER_FIELDS:

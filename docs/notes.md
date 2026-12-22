@@ -74,3 +74,8 @@ Build started: Tue Dec 22 10:02:27 EST 2026
 - Tested with a file from a separate AI session that never saw our rules: 60 rows, 42 homes, with traps. Two
   different homes were never combined, and no wrong price reached the ready file. 9 of 13 repeated homes fully matched.
 - County rule got one wrong there: an old county sale from 2025 won on beds and baths. It did show a warning.
+- Bug in our own fix: rent was judged against a price we already doubted, so a price missing a zero threw away a
+  good rent. Claude Code caught it. My fix is an order: check the price first, and only use it to judge the rent if
+  it looks right.
+- Limitation: if a home arrives with a doubtful price, its rent isn't compared with the price, even after the
+  manager corrects it. A yearly rent could then reach the ready download without a warning.

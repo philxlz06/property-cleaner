@@ -298,6 +298,14 @@ def test_edit_one_of_the_two(client, db):
     assert (home(db).list_price, home(db).sqft, home(db).level) == (144000, 2470, "good")
 
 
+def test_a_wrong_price_does_not_remove_a_good_rent(client, db):
+    accept(client, row(price=14400, sqft=2470))  # rent is $1,800
+    assert home(db).rent_estimate_monthly == 1800
+    decide(client, items(db)[0], "edit", value="144000", sqft="2470")
+    [line] = download(client, "ready")
+    assert (line["list_price"], line["rent_estimate_monthly"], line["warnings"]) == ("144000", "1800", "")
+
+
 def test_one_of_the_two_can_be_left_blank(client, db):
     accept(client, row(price=14400, sqft=2470))
     assert decide(client, items(db)[0], "edit", value="", sqft=" ").status_code == 409

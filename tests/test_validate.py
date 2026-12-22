@@ -39,7 +39,7 @@ def test_impossible_values_are_removed_and_need_a_decision(field, value):
 
 @pytest.mark.parametrize("price", [10_000, 5_000_000])
 def test_prices_exactly_on_the_limit_are_believed(price):
-    assert problems_for(list_price=price)[1] == []
+    assert problems_for(list_price=price, rent_estimate_monthly=400)[1] == []
 
 
 @pytest.mark.parametrize("field, empty", [("beds", None), ("baths", None), ("zip", ""), ("sqft", None)])
