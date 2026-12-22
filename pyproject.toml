@@ -1,0 +1,18 @@
+[project]
+name = "property-cleaner"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168.4",
+    "jinja2>=3.1.6",
+    "psycopg[binary]>=3.3.10",
+    "python-multipart>=0.0.37",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
