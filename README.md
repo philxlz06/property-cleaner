@@ -18,7 +18,7 @@ A property company gets listings from five sources, and they don't agree. The sa
 
 The sample file goes from 187 rows to 120 homes. 107 are ready right away and 13 need a decision.
 
-**Try it:** the sample is already loaded, so start with **Review**. To try an upload, use [data/nasty.csv](data/nasty.csv).
+**Try it:** upload [data/messy-properties.csv](data/messy-properties.csv), click **Accept**, then open **Review**. For a harder file, use [data/nasty.csv](data/nasty.csv). Everyone shares one list, so homes from an earlier upload will still be there.
 
 ## Key decisions
 - **A false value is worse than a missing one.** A $12 price holds a home back. A missing ZIP only adds a warning.
