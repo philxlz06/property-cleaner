@@ -1,3 +1,7 @@
+# Working notes
+
+Written while building, in order, not cleaned up. The short versions are DECISION_LOG.md and AI_LOG.md.
+
 Build started: Tue Dec 22 10:02:27 EST 2026
 
 ## Hosting and cost
@@ -37,7 +41,7 @@ Build started: Tue Dec 22 10:02:27 EST 2026
 - A source with no clear dates borrows the whole file's date pattern, which could be wrong for it.
 
 ## What broke
-- Nothing yet.
+- See the notes below and the decision log.
 - Limitation: "100 West End Ave" becomes "100 W End Ave". Copies still match.
 - Decision: price per sqft must be $20 to $1,500. Catches a missing zero, like $14,400 for a 2,470 sqft home.
 - Changed our minds: rent, ARV, repair and year built were cleaned but never checked. I noticed they were
