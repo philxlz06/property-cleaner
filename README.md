@@ -2,9 +2,9 @@
 
 For an operations manager at a property company: upload a messy property file, decide what the tool can't, and download data people can trust.
 
-**Live URL:** https://property-cleaner.onrender.com (free hosting: the first load can take about a minute)
-**Track:** 3, Messy Property Data
-**Video walkthrough:** TODO
+- **Live URL:** https://property-cleaner.onrender.com (free hosting: the first load can take about a minute)
+- **Track:** 3, Messy Property Data
+- **Video walkthrough:** sent with my submission
 
 ## The problem
 A property company gets listings from five sources, and they don't agree. The same house shows up several times, cities are spelled differently, and some prices are clearly wrong. Nobody has time to check every row, so nobody trusts the numbers.
@@ -53,7 +53,7 @@ Open http://localhost:8000. `DATABASE_URL` is optional: without it, the app uses
 ```bash
 uv run pytest -q
 ```
-They cover the cleaning rules, matching, the review queue, downloads and the web pages. Two real files are included:
+They cover the cleaning rules, matching, the review queue, downloads and the web pages. Two sample files are included, both made-up data:
 - `data/messy-properties.csv`, checked against the 30 homes in `data/properties.csv`: 390 values, 0 wrong
 - `data/nasty.csv`, written by an AI session that never saw my rules
 

@@ -1,13 +1,13 @@
 # AI Log
 
 ## Tools I used
-- **Claude (chat - Opus 5.6 High ):** planning, checking the data before building, and writing the cleaning rules with me one file at a time.
+- **Claude (chat, Opus 5.6 High):** planning, checking the data before building, and writing the cleaning rules with me one file at a time.
 - **Claude Code:** the database, web pages, review queue and downloads. I had it list conflicts before building each part.
 - **Claude Code, separate session:** made a messy test file without ever seeing my rules.
 
 AI wrote almost all of the code. I decided how it should behave, questioned the rules and checked the results.
 
-## Three prompts that mattered
+## Three prompts that mattered (shortened, spelling fixed)
 1. **"Don't build anything yet"**, with both data files. I wanted to understand the problem first. Checking the data changed the plan: the $1,000 price limit would have missed three $1,200 homes, and 4-digit ZIPs were missing their last digit, not their first.
 2. **"Each source could provide different ways, then we would have to check for each source."** I was reading the date code and saw it learned one date style for the whole file. Now it learns per source.
 3. **"Make a messy CSV to test a data cleaning tool. You haven't seen the tool, and that's the point."** I wanted a fair test. It found five things my rules missed without saying so.
@@ -30,7 +30,7 @@ I checked the data by hand to look for inaccuracies. I set up Neon and Render, a
 **What I wouldn't trust AI to do on a team:** work without someone watching it. There were many times it missed small steps, and I had to make sure we actually covered the edge case. AI is like a really good mathematician. Give it a calculus question and it will use the right method, but there's a chance it misses a plus or minus sign somewhere and messes up the whole thing. As long as it's reviewed and guided, it's useful.
 
 ## Full history
-- Claude chat: TODO share link
-- Claude Code, building the app: [ai-history/claude-code-build.md](../ai-history/claude-code-build.md)
+- Claude chat: link sent with my submission
+- Claude Code, building the app: [part 1](../ai-history/claude-code-build-1.md) and [part 2](../ai-history/claude-code-build-2.md)
 - Claude Code, unseen test file: [ai-history/claude-code-unseen-file.md](../ai-history/claude-code-unseen-file.md)
-- First planning chat, only the part about this challenge: [ai-history/planning.md](../ai-history/planning.md)
+- I also used an earlier Claude chat to pick the track and make a first plan. It covers my other job applications, so I left it out. The plan is the first message of the shared Claude chat.
