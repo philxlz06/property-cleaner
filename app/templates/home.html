@@ -31,8 +31,9 @@
       {% for name in columns %}
       {% set record = home.came_from.get(name) %}
       <tr>
-        <td>{{ names[name] }}</td>
-        <td>{{ show_value(name, home[name]) or "(blank)" }}{% if name in undecided %}<br><small>Not decided yet</small>{% endif %}</td>
+        <td>{{ "Days listed (as the source reported)" if name == "days_listed" else names[name] }}</td>
+        <td>{{ show_value(name, home[name]) or "(blank)" }}{% if name in undecided %}<br><small>Not decided yet</small>{% endif %}
+          {%- if name == "days_listed" and record in days and days[record].note %}<br><small>Doesn't match the listed dates. See below.</small>{% endif %}</td>
         <td>{% if record == "manager" %}Entered by manager
           {%- elif record %}{{ sources.get(record) or "No source given" }} ({{ record }})
           {%- elif not show_value(name, home[name]) %}

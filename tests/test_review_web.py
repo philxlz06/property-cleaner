@@ -1,5 +1,5 @@
 """The review queue and home pages, tested through the website."""
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -444,6 +444,18 @@ def test_home_story(client, db):
     days = (datetime.now(UTC).date() - datetime(2026, 5, 1).date()).days
     assert f"<td>{days:,}</td>" in page
     assert ("match: " in page) == (abs(days - 10) > 7)
+
+
+def test_days_listed_says_when_it_does_not_match_the_dates(client):
+    today = datetime.now(UTC).date()
+    accept(
+        client, row(listed="2026-01-01"),  # 10 days listed can't be right
+        row("B2", "2 Elm St", listed=today - timedelta(days=10)), row("B3", "3 Elm St", listed=""),
+    )
+    note = "Doesn't match the listed dates. See below."
+    pages = [client.get(f"/homes/{id}").text for id in (1, 2, 3)]
+    assert all("<td>Days listed (as the source reported)</td>" in page for page in pages)
+    assert [note in page for page in pages] == [True, False, False]
 
 
 def test_a_date_with_only_spaces_does_not_break_the_page(client):
