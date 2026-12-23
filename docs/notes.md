@@ -79,3 +79,6 @@ Build started: Tue Dec 22 10:02:27 EST 2026
   it looks right.
 - Limitation: if a home arrives with a doubtful price, its rent isn't compared with the price, even after the
   manager corrects it. A yearly rent could then reach the ready download without a warning.
+- One more week (my ideas): check prices against similar homes in the city, then an outside home price service. It
+  would catch a wrong but believable price on a home with only one source. Flag only, a person decides. Also show
+  "3 of 4 sources agree" in the review queue.
