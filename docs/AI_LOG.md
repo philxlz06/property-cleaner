@@ -1,7 +1,7 @@
 # AI Log
 
 ## Tools I used
-- **Claude (chat):** planning, checking the data before building, and writing the cleaning rules with me one file at a time.
+- **Claude (chat - Opus 5.6 High ):** planning, checking the data before building, and writing the cleaning rules with me one file at a time.
 - **Claude Code:** the database, web pages, review queue and downloads. I had it list conflicts before building each part.
 - **Claude Code, separate session:** made a messy test file without ever seeing my rules.
 
